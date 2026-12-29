@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>白鴉館</title>
+<meta name="claude:search" content="白鴉館 is a Traditional Chinese 2D side-view pixel-art mystery puzzle game, like an escape room inside a Terraria-style house cut open floor by floor. The player explores a snowbound manor with a flashlight, collects clues, combines items, solves clock, circuit, piano and code puzzles, and finds hidden rooms. Dark plum rooms, warm lamplight and glowing green paint.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fusion-pixel-12px-proportional-tc@5.3.0/index.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap">
+<style>
+:root{--ink:#efe3d0;--dim:#b3a08f;--panel:#1d1420;--edge:#7a5a3c;--hot:#f0b45a;--glow:#9dffb4;--red:#d2503f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b070d;color:var(--ink);color-scheme:dark;overflow:hidden;font:18px/1.6 "Fusion Pixel 12px Proportional TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+button{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--edge);min-height:44px;padding:4px 14px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--hot)}
+button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+[hidden]{display:none!important}
+#game{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}
+#view{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+#hud{position:absolute;inset:10px 12px auto;display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#hud button{pointer-events:auto}
+#bag{display:flex;flex-wrap:wrap;gap:4px}
+#bag button{width:48px;height:48px;padding:0;background:#2b1d33e6;position:relative}
+#bag button[aria-pressed=true]{border-color:var(--hot);background:#5b3b32;box-shadow:0 0 0 2px var(--hot)}
+#bag canvas{width:36px;height:36px;image-rendering:pixelated;display:block;margin:auto}
+#bag i{position:absolute;left:3px;top:-3px;font-style:normal;font-size:12px;line-height:1.4;color:var(--dim)}
+#tools{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+#tools button{background:#1d1420e6;font-size:16px;padding:4px 10px}
+#uv[aria-pressed=true]{color:#0b070d;background:var(--glow);border-color:var(--glow)}
+#info{position:absolute;left:12px;top:118px;max-width:min(320px,70vw);font-size:16px;line-height:1.5;background:#1d1420e6;border-left:0;padding:6px 10px;pointer-events:none;animation:out .5s 5s forwards}
+@keyframes out{to{opacity:0}}
+#info b{color:var(--hot);font-weight:400}
+#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);text-align:center;font-size:18px;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 2px 0 #000,0 0 8px #000;width:min(90vw,560px)}
+#toast.on{opacity:1}
+#toast.big{font-size:30px}
+#act{position:absolute;transform:translate(-50%,-100%);padding:2px 10px;min-height:36px;white-space:nowrap;font-size:16px;background:#1d1420f0;border-color:var(--hot)}
+#act kbd{font:inherit;color:#1d1420;background:var(--hot);padding:0 6px;margin-right:6px}
+#say{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(760px,calc(100% - 24px));min-height:104px;text-align:left;padding:16px 20px;font-size:20px;line-height:1.65;background:#1d1420f5;box-shadow:inset 0 0 0 3px #1d1420,inset 0 0 0 4px #4c3a35}
+#say::after{content:"▼";position:absolute;right:14px;bottom:6px;font-size:14px;color:var(--hot)}
+#pad{position:absolute;inset:auto 14px 20px;display:none;justify-content:space-between;pointer-events:none}
+#pad button{pointer-events:auto;width:68px;height:64px;font-size:26px;padding:0;background:#1d1420d0}
+#pad #padE{width:92px;font-size:18px;border-color:var(--hot)}
+.touch #pad{display:flex}.touch #act kbd{display:none}
+#modal{position:absolute;inset:0;background:#0b070dcc;display:grid;place-items:center;padding:14px;overflow:auto}
+#box{background:var(--panel);border:3px solid var(--edge);padding:20px;width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:14px;justify-items:center}
+#box h2{margin:0;font-size:24px;line-height:1.2;font-weight:400;color:var(--hot)}
+#box p{margin:0}
+#box .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+#box.paper{background:#d8c8a8;color:#2b1c22;border-color:#8c7350;font-family:"LXGW WenKai TC","Kaiti TC","DFKai-SB",serif;font-size:19px;line-height:1.85;justify-items:stretch}
+#box.paper h2{color:#6b2028;font-family:inherit}
+#box.paper button{justify-self:center;font-family:"Fusion Pixel 12px Proportional TC",sans-serif;color:var(--ink)}
+.msg{min-height:1.6em;color:var(--dim);text-align:center}
+#keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;gap:3px}
+#keys button{height:150px;background:#e9dcc4;color:#2b1c22;border-color:#7a6650;padding:0 0 10px;display:flex;align-items:flex-end;justify-content:center;font-size:20px}
+#keys button:active,#keys .down{background:var(--hot)}
+.note{font-size:24px;letter-spacing:.35em}
+#wire{display:grid;grid-template-columns:auto repeat(5,56px) auto;gap:3px;align-items:center}
+#wire button{width:56px;height:56px;padding:0;min-height:0}
+#wire svg{display:block;width:100%;height:100%}
+#wire span{font-size:15px;padding:0 5px;color:var(--dim)}
+#wire .on{color:var(--hot)}
+.dial{display:grid;gap:4px;text-align:center;font-size:36px;line-height:1.2}
+.dial button{width:56px}
+#log{width:100%;display:grid;gap:12px;margin:0;padding:0;list-style:none}
+#log li{border-top:2px solid #4c3a35;padding-top:10px}
+#log b{font-weight:400;color:var(--hot);display:block}
+#cover{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(18px,5vw,56px)}
+#cover>*{pointer-events:auto}
+#cover h1{font-weight:400;font-size:clamp(60px,13vw,120px);line-height:1;margin:0;letter-spacing:.08em;text-shadow:0 5px 0 #0b070d}
+#cover p{margin:14px 0 0;max-width:23em;text-shadow:0 2px 0 #0b070d,0 0 10px #0b070d}
+#cover .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#cover .row button{font-size:22px;padding:8px 24px;min-height:52px}
+#go{background:var(--red);border-color:#f2a08a;color:#fff}
+#how{font-size:16px;margin:0;width:100%}
+#black{position:absolute;inset:0;background:#0b070d;opacity:0;pointer-events:none;transition:opacity 1.1s}
+#black.on{opacity:1}
+@media(min-width:601px){
+ #say,#box,#tools button,#act,#info,#cover p,#toast,.msg,#keys button{font-size:24px;line-height:1.5}
+ #toast.big{font-size:36px}#box{width:min(660px,100%)}#box.paper{font-size:21px;line-height:1.8}#box h2,#box.paper h2{font-size:24px}
+ #cover p{max-width:18em}#cover #how{max-width:23em}#act{min-height:40px}#info{max-width:380px}#wire span{font-size:24px}
+}
+@media(max-width:600px){
+ #toast{top:230px}
+ #hud{flex-direction:column-reverse}#tools{align-self:flex-end}#info{top:168px}
+ #bag button{width:44px;height:44px}#say{bottom:100px;font-size:18px;padding:12px 16px}
+ #wire{grid-template-columns:auto repeat(5,44px) auto}#wire button{width:44px;height:44px}#wire span{font-size:13px;padding:0 2px}
+ #box{padding:14px}#keys button{height:120px}
+}
+@media(prefers-reduced-motion:reduce){#toast,#black{transition:none}}
+</style>
+</head>
+<body>
+<div id="game">
+ <canvas id="view" aria-label="白鴉館遊戲畫面"></canvas>
+ <div id="hud" hidden>
+  <div id="bag" aria-label="物品欄"></div>
+  <div id="tools">
+   <button id="uv" aria-pressed="false" hidden>紫光 Q</button>
+   <button id="hint">提示 H</button>
+   <button id="notes">筆記 J</button>
+   <button id="snd">聲音 M</button>
+  </div>
+ </div>
+ <div id="info" hidden></div>
+ <div id="toast" role="status"></div>
+ <button id="act" hidden></button>
+ <div id="pad"><span><button id="padL" aria-label="向左">◀</button> <button id="padR" aria-label="向右">▶</button></span><button id="padE">互動</button></div>
+ <button id="say" hidden aria-live="polite"></button>
+ <div id="modal" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
+ <div id="black"></div>
+ <div id="cover">
+  <div><h1 id="ttl">白鴉館</h1><p id="sub">大雪封山的夜裡，你在客房醒來。館主死了，大門從外面被鎖上。屋子裡只剩下你，和十年前沒有說完的事。</p></div>
+  <div class="row"><button id="go">開始遊戲</button><button id="cont" hidden>繼續上次進度</button>
+  <p id="how">A／D 移動，滑鼠控制手電筒，E 互動。也可以直接點畫面走過去。在物品欄先點一個、再點另一個，就能組合。</p></div>
+ </div>
+</div>
+<script>
+{
+/* ───────── 基礎 ───────── */
+const $=s=>document.querySelector(s), cv=$('#view'), cx=cv.getContext('2d');
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KEY='baiya-save-v1';
+let VW=444,VH=250,SC=2;
+const fresh=()=>({fl:{},inv:[],sel:null,clues:[],x:186,f:2,seen:{},uv:false,time:0});
+let S=fresh(), mode='title', T=0;
+const F=k=>S.fl[k], set=k=>{S.fl[k]=1;save()};
+const has=i=>S.inv.includes(i);
+function save(){try{if(mode==='play')localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+
+/* ───────── 地圖：樓層地面 y，房間左右界 ───────── */
+const GY={3:160,2:288,1:416,0:544};
+const rooms={
+ attic:{n:'閣樓工作室',f:3,a:342,b:700},
+ guest:{n:'客房',f:2,a:112,b:330}, corr:{n:'二樓走廊',f:2,a:342,b:700}, master:{n:'主臥室',f:2,a:712,b:960},
+ kitchen:{n:'廚房',f:1,a:112,b:330}, parlor:{n:'琴房',f:1,a:342,b:560}, hall:{n:'大廳',f:1,a:572,b:860},
+ study:{n:'書房',f:1,a:872,b:1064}, secret:{n:'牆後的小室',f:1,a:1076,b:1150},
+ boiler:{n:'配電室',f:0,a:112,b:330}, cellar:{n:'酒窖',f:0,a:342,b:600}, tunnel:{n:'地道',f:0,a:612,b:1210}
+};
+for(const k in rooms){const r=rooms[k];r.id=k;r.y1=GY[r.f];r.y0=r.y1-104;r.dark=1}
+const gaps=[
+ {f:2,x:336,open:()=>F('guestDoor'),kind:'door'},{f:2,x:706,open:()=>F('masterDoor'),kind:'door'},
+ {f:1,x:336,open:()=>1,kind:'arch'},{f:1,x:566,open:()=>F('parlorDoor'),kind:'door'},
+ {f:1,x:866,open:()=>F('studyDoor'),kind:'door'},{f:1,x:1070,open:()=>F('bookcase'),kind:'none'},
+ {f:0,x:336,open:()=>F('power'),kind:'gate'},{f:0,x:606,open:()=>F('wall'),kind:'none'}];
+const rails={
+ vent:{p:[[296,288],[296,308],[384,308],[384,288]],sp:52,pose:'crawl',a:2,b:2},
+ stairs:{p:[[778,416],[650,288]],sp:80,pose:'walk',a:1,b:2},
+ hatch:{p:[[205,416],[205,544]],sp:60,pose:'climb',a:1,b:0},
+ ladder:{p:[[470,288],[470,160]],sp:60,pose:'climb',a:2,b:3}};
+const roomAt=(f,x)=>Object.values(rooms).find(r=>r.f===f&&x>=r.a-6&&x<r.b+6);
+
+/* ───────── 像素繪圖工具 ───────── */
+let c;
+const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
+const B=(x,y,w,h,m,l,d)=>{R(x,y,w,h,m);R(x,y,w,1,l);R(x,y,1,h,l);R(x+w-1,y,1,h,d);R(x,y+h-1,w,1,d)};
+const poly=(col,...p)=>{c.fillStyle=col;c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.fill()};
+const rnd=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(77);
+const W1='#7b4b2e',W2='#a56b3f',W3='#4c2c20',W4='#331d19',BR='#d9a24a',BL='#f5d58a',BD='#8a5a28';
+const wins=[];
+function windowAt(x,y,w,h){wins.push([x+3,y+3,w-6,h-6]);B(x,y,w,h,W1,W2,W3);R(x+3,y+3,w-6,h-6,'#26324e');}
+function curtain(x,y,w,h,m,l){for(const s of[0,1]){const q=s?x+w-9:x;R(q,y,9,h,m);R(q+2,y,2,h,l);R(q+6,y,1,h,l)}R(x-3,y-3,w+6,4,BD);R(x-3,y-3,w+6,1,BR)}
+function frame(x,y,w,h,col){B(x,y,w,h,BD,BR,W4);R(x+2,y+2,w-4,h-4,col)}
+function shade(x,y,w){R(x-1,y-1,w+2,1,'#0004');}
+
+function paintWorld(){
+ const cv=mk(1320,620);c=cv.getContext('2d');
+ /* 地面與地下 */
+ R(0,416,1320,204,'#2b2226');
+ for(let i=0;i<900;i++){const x=rnd()*1320,y=422+rnd()*198;R(x,y,3+rnd()*7,2+rnd()*3,rnd()<.5?'#372c2f':'#221a1f')}
+ /* 主屋外牆與屋頂 */
+ R(98,180,876,376,'#57343a');R(98,308,1066,248,'#57343a');
+ for(let y=184;y<556;y+=6)for(let x=98+(y/6%2?0:7);x<1164;x+=14){const e=y>308?1164:974;if(x<e)R(x,y,1,5,'#452830'),R(x,y+5,Math.min(13,e-x),1,'#452830')}
+ poly('#3c2c44',[78,190],[326,44],[330,40],[712,40],[992,190]);
+ poly('#4d3a57',[78,190],[326,44],[336,44],[96,190]);
+ for(let y=58;y<190;y+=9){const l=78+(190-y)*1.7,r=992-(190-y)*1.87;R(l,y,r-l,1,'#2d2035')}
+ poly('#e6ecf2',[74,188],[322,40],[330,33],[712,33],[722,40],[998,188],[988,190],[710,46],[332,46],[84,190]);
+ poly('#b9c6d8',[332,46],[710,46],[988,190],[980,190],[708,49],[333,49]);
+ R(980,304,192,8,'#e6ecf2');R(980,310,192,3,'#b9c6d8');
+ for(const [x,y] of[[205,60],[800,46]]){R(x,y-34,26,60,'#6a3f42');R(x+18,y-34,8,60,'#492a33');R(x-3,y-38,32,6,'#e6ecf2')}
+ /* 雪地 */
+ for(const[a,b]of[[0,98],[1164,1320]]){R(a,410,b-a,10,'#e6ecf2');R(a,418,b-a,4,'#b9c6d8')}
+ /* 樓板 */
+ const slab=(x,y,w)=>{R(x,y,w,24,W4);R(x,y,w,5,W1);R(x,y,w,1,W2);for(let i=x+18;i<x+w;i+=36)R(i,y,1,5,W3);R(x,y+18,w,6,W3);R(x,y+18,w,1,W1);for(let i=x+8;i<x+w;i+=40)R(i,y+8,8,8,W3)};
+ slab(330,160,382);slab(100,288,872);slab(100,416,1062);
+ R(100,544,1114,12,'#4a454d');R(100,544,1114,2,'#6a646c');
+ /* 房間牆面 */
+ const pap={attic:['#5b4031','#4d3529'],guest:['#46686a','#3d5c5f'],corr:['#75343f','#682d38'],master:['#5f4570','#543c64'],
+  kitchen:['#92896c','#847b60'],parlor:['#3a567c','#334c6f'],hall:['#7f4038','#733831'],study:['#6b4633','#5e3c2c'],
+  secret:['#6d655f','#625a55'],boiler:['#644845','#563d3b'],cellar:['#59555f','#4d4953'],tunnel:['#443e47','#3a343d']};
+ for(const k in rooms){const r=rooms[k],[p,q]=pap[k],w=r.b-r.a;R(r.a,r.y0,w,104,p);
+  c.save();c.beginPath();c.rect(r.a,r.y0,w,104);c.clip();
+  if(['guest','corr','master','parlor','hall'].includes(k)){
+   for(let x=r.a;x<r.b;x+=16){R(x,r.y0,8,104,q);for(let y=r.y0+8;y<r.y1-30;y+=14){R(x+11,y,2,4,q);R(x+10,y+1,4,2,q)}}
+   R(r.a,r.y1-28,w,28,W1);R(r.a,r.y1-28,w,2,W2);R(r.a,r.y1-26,w,1,W3);R(r.a,r.y1-4,w,4,W3);
+   for(let x=r.a+5;x<r.b-10;x+=24){R(x,r.y1-22,18,15,W3);R(x+1,r.y1-21,17,14,'#6d4129')}
+   R(r.a,r.y0,w,4,W3);R(r.a,r.y0+3,w,1,W2);
+  }else if(k==='kitchen'){for(let y=r.y0;y<r.y1;y+=10)for(let x=r.a;x<r.b;x+=10)R(x,y,9,9,(x+y)/10%7<1?'#a1977a':p),R(x+9,y,1,10,q),R(x,y+9,10,1,q)}
+  else if(k==='study'){for(let x=r.a;x<r.b;x+=22){R(x,r.y0,1,104,W4);R(x+1,r.y0,1,104,W2);R(x+4,r.y0+8,14,50,q);R(x+4,r.y0+66,14,30,q)}R(r.a,r.y0+60,w,3,W2)}
+  else if(k==='attic'){for(let x=r.a;x<r.b;x+=13)R(x,r.y0,1,104,q),R(x+5,r.y0+(x*7%80),5,2,q);
+   for(let x=r.a+40;x<r.b;x+=92){B(x,r.y0,8,104,W1,W2,W3);poly(W3,[x+8,r.y0+30],[x+34,r.y0],[x+42,r.y0],[x+8,r.y0+39])}R(r.a,r.y0,w,8,W3);R(r.a,r.y0+7,w,1,W2)}
+  else{for(let y=r.y0;y<r.y1;y+=9)for(let x=r.a-(y%2?9:0);x<r.b;x+=18)R(x,y,17,8,rnd()<.25?q:p),R(x+17,y,1,9,q),R(x,y+8,18,1,q);
+   if(k==='tunnel'){for(let x=r.a+40;x<r.b;x+=96){R(x,r.y0+34,7,70,W1);R(x,r.y0+34,2,70,W2);R(x-14,r.y0+30,36,7,W1);R(x-14,r.y0+30,36,1,W2)}
+    for(let x=r.a;x<r.b;x+=6)R(x,r.y0,6,22+Math.sin(x*.07)*6+rnd()*5,'#2b2226')}}
+  c.restore();R(r.a,r.y0,w,2,'#0005')}
+ /* 房間隔牆的門洞 */
+ for(const g of gaps)if(g.kind!=='none'){const y=GY[g.f];R(g.x-6,y-48,12,48,W4);R(g.x-8,y-50,16,3,W2);R(g.x-8,y-50,2,50,W1);R(g.x+6,y-50,2,50,W1)}
+ furnish();
+ return cv;
+}
+
+function furnish(){
+ let y=GY[2];
+ /* 客房 */
+ windowAt(196,y-88,40,42);curtain(190,y-90,52,50,'#8e3b3f','#ab5350');
+ R(128,y-13,28,13,'#7a4a2c');R(128,y-13,28,2,'#a56b3f');R(133,y-13,3,13,BD);R(148,y-13,3,13,BD);R(138,y-17,8,2,W4);R(138,y-17,1,4,W4);R(145,y-17,1,4,W4);
+ R(164,y-30,4,30,W3);R(164,y-30,1,30,W2);R(216,y-20,4,20,W3);R(166,y-8,52,4,W1);R(167,y-16,50,9,'#cfc3ad');R(182,y-17,35,10,'#a8443f');R(182,y-17,35,2,'#c9625a');R(182,y-9,35,2,'#7f302f');R(169,y-21,13,6,'#efe6d2');R(169,y-16,13,1,'#b9ab92');
+ B(224,y-18,18,18,W1,W2,W3);R(226,y-11,14,1,W3);R(232,y-9,2,2,BR);
+ R(236,y-22,4,4,'#e9e2d0');R(240,y-21,1,2,'#e9e2d0');
+ R(259,y-52,2,52,W1);R(253,y-2,14,2,W3);R(253,y-51,14,2,W2);
+ frame(276,y-78,24,20,'#7e97a4');R(279,y-68,18,7,'#5a6d66');R(284,y-73,6,5,'#dfe6e6');
+ /* 走廊 */
+ B(452,y-103,36,5,W3,W1,W4);
+ for(const x of[404,506,612]){R(x,y-66,3,8,BD);R(x-2,y-70,7,5,BL);R(x-1,y-74,5,4,'#fff0c4')}
+ R(356,y-3,300,3,'#8e3b3f');R(356,y-3,300,1,'#c08a4a');
+ B(578,y-20,36,3,W2,BR,W3);R(580,y-17,3,17,W1);R(609,y-17,3,17,W1);R(583,y-17,26,8,W3);R(594,y-14,4,2,BR);
+ R(420,y-14,10,14,'#3f6a74');R(420,y-14,2,14,'#6695a0');R(418,y-16,14,3,'#6695a0');for(const[a,b]of[[418,-30],[424,-36],[429,-28]]){R(a,y+b,1,-b-16,'#5a6b3a');R(a-1,y+b-2,3,3,'#76604a')}
+ frame(552+96,y-76,20,24,'#4a3a52');R(654,y-70,8,12,'#8a7a6a');
+ /* 主臥室 */
+ windowAt(836,y-90,34,44);curtain(830,y-92,46,58,'#8d7030','#b3924a');
+ B(738,y-46,5,46,W1,W2,W3);R(743,y-8,56,5,W1);R(743,y-17,56,10,'#d8ccb4');R(757,y-19,42,12,'#4d6a86');R(757,y-19,42,2,'#7596b1');R(743,y-23,14,7,'#efe6d2');B(799,y-22,4,22,W1,W2,W3);R(738,y-86,64,5,W2);for(let i=0;i<8;i++)R(738+i*8,y-81,4,12+i%2*3,'#7a5a86');R(738,y-81,3,40,'#7a5a86');
+ B(722,y-18,13,18,W1,W2,W3);R(727,y-24,4,6,'#9a5a3a');
+ B(808,y-21,26,3,W2,BR,W3);R(810,y-18,3,18,W1);R(829,y-18,3,18,W1);frame(811,y-50,20,27,'#a9bcc0');R(814,y-46,3,16,'#dbe7e8');
+ B(894,y-66,42,66,W1,W2,W3);R(914,y-64,2,60,W4);R(897,y-60,14,50,'#6d4129');R(919,y-60,14,50,'#6d4129');R(911,y-34,2,4,BR);R(917,y-34,2,4,BR);R(891,y-69,48,4,W2);
+ /* 閣樓 */
+ y=GY[3];
+ c.fillStyle='#26324e';c.beginPath();c.arc(520,y-72,15,0,7);c.fill();c.strokeStyle=W2;c.lineWidth=3;c.stroke();R(519,y-87,2,30,W2);R(505,y-73,30,2,W2);
+ B(392,y-20,38,20,'#6b4a35',W2,W3);R(392,y-12,38,2,BD);R(408,y-13,6,5,BR);R(398,y-23,22,3,'#cfc3ad');R(400,y-22,14,1,'#8a7d6a');
+ B(534,y-24,58,4,W2,BR,W3);R(537,y-20,4,20,W1);R(585,y-20,4,20,W1);R(541,y-10,44,3,W3);
+ R(546,y-32,3,8,'#7aa0a5');R(552,y-29,8,5,'#9c4840');R(566,y-27,12,3,'#cfc3ad');R(580,y-40,2,16,BD);R(574,y-42,9,4,'#55767c');
+ B(604,y-11,26,11,'#8f3d35','#b95d4d','#5f2928');R(612,y-15,10,2,W4);R(612,y-15,1,4,W4);R(621,y-15,1,4,W4);
+ for(const h of[64,46,28]){B(640,y-h,48,3,W1,W2,W3)}R(640,y-64,2,64,W3);R(686,y-64,2,64,W3);
+ for(const[x,h,q]of[[646,64,9],[662,64,11],[675,64,8],[645,46,8],[672,46,10],[650,28,11],[668,28,8]]){c.fillStyle=BD;c.beginPath();c.arc(x+q/2,y-h-q/2,q/2,0,7);c.fill();c.fillStyle='#e9dcc4';c.beginPath();c.arc(x+q/2,y-h-q/2,q/2-1.4,0,7);c.fill();R(x+q/2,y-h-q/2-2,1,3,W4)}
+ for(const[a,b]of[[342,36],[694,30]])for(let i=0;i<5;i++)R(a+i*1.3,y-104+i*6,1,b-i*5,'#b8a89a44');
+ /* 廚房 */
+ y=GY[1];
+ B(122,y-26,36,26,'#3b3a42','#5d5b66','#26252c');R(126,y-18,28,14,'#26252c');R(128,y-16,24,10,'#6b2f24');R(120,y-29,40,3,'#5d5b66');R(134,y-104,10,75,'#33323a');R(136,y-104,2,75,'#4c4a55');
+ R(130,y-37,12,8,'#8f9aa0');R(133,y-39,6,2,'#8f9aa0');R(142,y-35,3,2,'#8f9aa0');R(130,y-37,2,8,'#c4cdd0');
+ windowAt(180,y-88,36,32);
+ B(162,y-22,28,3,W2,BR,W3);R(164,y-19,3,19,W1);R(185,y-19,3,19,W1);R(168,y-25,13,3,'#35566b');R(169,y-26,12,1,'#e9dcc4');
+ B(236,y-26,50,26,W1,W2,W3);R(234,y-29,54,3,'#c9c0ab');for(let i=0;i<3;i++){R(239+i*16,y-22,13,8,W3);R(244+i*16,y-19,3,1,BR);R(239+i*16,y-11,13,9,W3)}
+ B(236,y-76,50,24,W1,W2,W3);for(let i=0;i<4;i++){R(240+i*11,y-70,8,14,'#26252c');R(241+i*11,y-64+i%2*2,6,8,['#c9c0ab','#9c4840','#7aa0a5','#d9a24a'][i])}
+ /* 琴房 */
+ windowAt(494,y-90,42,50);curtain(488,y-92,54,66,'#8a6a3a','#b08a50');
+ B(412,y-46,64,46,'#2d1d26','#5a3c48','#170e14');R(408,y-24,72,5,'#3d2832');R(412,y-26,64,3,'#efe6d2');for(let i=0;i<14;i++)if(i%7!==2&&i%7!==6)R(415+i*4.5,y-26,2,2,'#170e14');R(410,y-19,4,19,'#170e14');R(474,y-19,4,19,'#170e14');R(424,y-43,40,13,'#3d2832');R(436,y-50,2,4,BR);R(434,y-55,6,5,'#efe6d2');
+ B(432,y-12,24,3,'#9c4840','#bf6a5c','#6d2e2c');R(434,y-9,2,9,W3);R(452,y-9,2,9,W3);
+ R(354,y-16,42,10,'#9c4840');R(354,y-28,42,13,'#83393a');R(354,y-28,42,2,'#bf6a5c');R(350,y-21,6,16,'#83393a');R(394,y-21,6,16,'#83393a');R(353,y-6,3,6,W4);R(394,y-6,3,6,W4);frame(362,y-72,30,22,'#4d7f8c');R(364,y-60,26,8,'#dfe6e6');poly('#8fa9b0',[368,y-60],[377,y-68],[386,y-60]);
+ B(528,y-18,22,18,W1,W2,W3);R(530,y-22,18,4,W3);R(532,y-24,14,2,'#170e14');poly(BR,[540,y-28],[546,y-46],[556,y-40],[543,y-26]);poly(BL,[546,y-46],[556,y-40],[551,y-44]);
+ /* 大廳 */
+ B(671,y-60,58,60,W3,W1,W4);for(const x of[675,701]){B(x,y-56,24,56,W1,W2,W3);R(x+4,y-50,16,18,'#6d4129');R(x+4,y-28,16,22,'#6d4129')}R(696,y-29,2,4,BR);R(702,y-29,2,4,BR);poly('#9c4840',[671,y-62],[700,y-76],[729,y-62]);poly('#d9a24a',[684,y-63],[700,y-71],[716,y-63]);
+ R(676,y-2,48,2,'#8e3b3f');R(715,y-104,2,12,BD);R(700,y-92,32,2,BR);for(const x of[700,708,722,730]){R(x,y-97,2,5,'#efe6d2')}R(706,y-90,20,2,BD);
+ B(806,y-24,34,24,W1,W2,W3);for(let i=0;i<3;i++)R(809+i*10,y-20,8,17,W4);R(810,y-7,6,4,'#7a5030');R(820,y-6,6,3,'#26252c');frame(810,y-68,26,30,'#a9bcc0');R(813,y-64,3,18,'#dbe7e8');
+ /* 書房 */
+ B(880,y-44,40,44,'#6a5f63','#8b7f82','#443c40');R(876,y-48,48,5,'#a3979a');R(887,y-32,26,32,'#170e14');R(890,y-4,20,3,'#5d3626');R(892,y-6,5,3,'#6b4a3a');R(902,y-6,6,3,'#4a3530');R(895,y-3,3,1,'#e2743a');R(904,y-3,2,1,'#e2743a');frame(886,y-84,28,30,'#3c2c34');R(894,y-78,12,18,'#7d6a58');R(897,y-76,6,7,'#c8a888');R(895,y-69,10,9,'#26202c');
+ B(962,y-24,58,4,W2,BR,W3);B(964,y-20,16,20,W1,W2,W3);B(1002,y-20,16,20,W1,W2,W3);R(1005,y-16,10,5,BD);for(let i=0;i<4;i++)R(1006+i*2,y-15,1,3,BL);
+ R(970,y-28,6,4,'#e9e2d0');R(982,y-28,6,4,'#e9e2d0');R(976,y-27,1,2,'#e9e2d0');R(988,y-27,1,2,'#e9e2d0');R(1006,y-36,2,12,BD);poly('#3f7a5a',[1000,y-34],[1003,y-41],[1012,y-41],[1015,y-34]);
+ for(let i=0;i<2;i++){B(958+i*2,y-74+i*17,44-i*4,3,W1,W2,W3);for(let j=0;j<9-i;j++)R(961+i*2+j*4,y-83+i*17+(j%3),3,9-j%3,['#9c4840','#3d6a7a','#a9833c','#5a4668'][j%4])}
+ /* 小室 */
+ R(1082,y-9,30,4,'#7b6a58');R(1083,y-13,28,5,'#a59a86');R(1083,y-16,9,4,'#cfc3ad');R(1083,y-5,2,5,W4);R(1109,y-5,2,5,W4);
+ B(1120,y-20,26,3,W2,W2,W3);R(1122,y-17,2,17,W1);R(1142,y-17,2,17,W1);R(1126,y-24,9,4,'#d8c8a8');R(1138,y-27,4,7,'#d9a24a');R(1139,y-25,2,2,'#efe6d2');
+ for(let i=0;i<22;i++)R(1080+i%11*3,y-60+(i/11|0)*8,1,6,'#4a443f');
+ /* 配電室 */
+ y=GY[0];
+ B(120,y-58,44,58,'#5c4a44','#8a6e62','#33282a');R(120,y-46,44,2,'#33282a');R(120,y-18,44,2,'#33282a');R(130,y-36,24,14,'#170e14');R(132,y-26,20,3,'#7a3322');R(136,y-104,8,46,'#4c3d3a');R(138,y-104,2,46,'#7a645a');R(146,y-54,8,6,'#e9dcc4');R(150,y-53,1,4,'#9c4840');
+ for(let i=0;i<14;i++)R(168+i%7*4,y-4-(i/7|0)*4,5,4,i%3?'#26202a':'#38303c');
+ B(254,y-66,34,40,'#5b6a6e','#8b9da0','#37444a');R(258,y-62,26,32,'#46555a');R(280,y-46,3,8,BR);poly('#d9a24a',[271,y-58],[265,y-45],[270,y-45],[268,y-35],[277,y-49],[272,y-49],[275,y-58]);R(270,y-104,3,38,'#37444a');
+ /* 酒窖 */
+ for(let s=0;s<2;s++){const x=424+s*62;B(x,y-62,56,62,W3,W1,W4);for(let i=0;i<3;i++)for(let j=0;j<5;j++){const q=x+4+j*10,p=y-58+i*19;R(q,p,9,16,W4);if(!(s===0&&i===1&&j===2)){R(q+2,p+4,5,5,['#3f5a48','#5b2b38','#3b4a50'][(i+j)%3]);R(q+3,p+5,1,1,'#b9c6b0')}}}
+ R(368,y-104,2,20,'#6a646c');B(362,y-20,26,20,W1,W2,W3);R(362,y-14,26,2,'#6a646c');R(362,y-6,26,2,'#6a646c');
+}
+
+/* ───────── 主角與動態物件 ───────── */
+function hero(x,y,d,t,pose){
+ c.save();c.translate(Math.round(x),Math.round(y));c.scale(d,1);
+ const H='#33201f',K='#edc49b',C='#d8a648',CD='#a97830',CL='#f0c978',P='#3a3f5a',Q='#282b40',Z='#c8433a',s=Math.round(Math.sin(t)*3),b=pose==='walk'?Math.abs(Math.round(Math.cos(t))):0;
+ if(pose==='crawl'){R(-11,-9,15,7,C);R(-11,-9,15,2,CL);R(-14+s,-4,8,3,P);R(-10-s,-3,7,3,Q);R(2+s,-4,3,4,CD);R(3,-12,3,5,Z);R(5,-14,8,8,K);R(4,-15,8,4,H);R(4,-13,2,5,H);R(10,-11,1,2,H)}
+ else if(pose==='climb'){R(-4,-7+s/2,3,7,P);R(1,-7-s/2,3,7,Q);R(-5,-20,10,14,C);R(-5,-20,2,14,CL);R(3,-20,2,14,CD);R(-7,-24+s,3,8,C);R(4,-24-s,3,8,CD);R(-4,-30,8,9,H);R(-4,-22,8,2,Z)}
+ else{const w=pose==='walk'?s:0;R(1-w,-8,3,7,Q);R(1-w,-2,5,2,'#241719');R(-3+w,-8,3,7,P);R(-3+w,-2,5,2,'#3a2524');
+  c.translate(0,-b);R(-5,-20,9,13,C);R(-5,-20,2,14,CD);R(2,-20,2,10,CL);R(-5,-8,10,2,CD);R(-7,-20,3,7+(w>0?1:0),Z);R(-4,-22,8,3,Z);
+  R(-3,-29,7,7,K);R(3,-26,1,2,K);R(2,-27,1,2,H);R(-4,-31,8,3,H);R(-5,-30,3,7,H);R(3,-31,2,2,H);
+  R(0,-17,6,3,CD);R(6,-17,2,2,K);if(has('torch')||has('dual')||has('torch0')){R(7,-18,4,3,'#59606e');R(11,-19,2,5,has('torch0')?'#59606e':S.uv?'#b58cff':'#fff0c4')}}
+ c.restore();
+}
+const shadow={x:0};
+function dyn(){
+ for(const g of gaps){const y=GY[g.f];
+  if(g.kind==='door'){if(g.open()){B(g.x+5,y-46,17,46,W1,W2,W3);R(g.x+9,y-40,9,14,W3);R(g.x+9,y-21,9,15,W3);R(g.x+18,y-24,2,3,BR)}else{B(g.x-4,y-47,8,47,W1,W2,W3);R(g.x-5,y-25,2,3,BR);R(g.x+3,y-25,2,3,BR)}}
+  if(g.kind==='gate'){const h=g.open()?7:47;for(let i=0;i<h;i+=4)R(g.x-5,y-47+i,10,3,i%8?'#6c7a80':'#8b9da0')}}
+ let y=GY[2];
+ if(!F('guestDoor'))R(343,y-25,4,2,BL);
+ if(!has('batt')&&!F('batt')||1){R(227,y-24,6,6,F('batt')?'#6a5a4a':'#c8433a');R(228,y-23,4,4,'#efe6d2');R(230,y-23,1,2,W4)}
+ R(253,y-48,7,26,'#5b4a5c');R(260,y-48,7,28,'#74607a');R(253,y-48,14,3,'#8a748c');
+ for(const x of[296,384]){R(x-8,y,16,4,'#170e14');if(!F('vent')||x===384){R(x-8,y,16,4,'#59606e');for(let i=0;i<4;i++)R(x-6+i*4,y+1,2,2,'#170e14')}else B(x+10,y-3,14,3,'#8b9da0','#c4cdd0','#59606e')}
+ if(F('attic')){R(454,y-104,32,6,'#170e14');for(const x of[463,476])R(x,GY[3]-2,2,130,W2);for(let i=GY[3]+4;i<y;i+=9)R(463,i,15,2,W1);R(454,GY[3],32,3,'#170e14');B(488,y-103,4,18,W3,W1,W4)}
+ else R(468,y-98,4,4,BR);
+ /* 自畫像 */
+ frame(526,y-84,28,36,'#4b5c50');R(536,y-76,9,8,'#e6bd98');R(534,y-78,12,5,'#33201f');R(533,y-75,3,9,'#33201f');R(533,y-68,14,17,'#7a2f42');R(538,y-68,4,4,'#efe6d2');R(530,y-80,1,1,BL);c.fillStyle='#efe6d2';c.beginPath();c.arc(547.5,y-74,4,0,7);c.fill();R(F('masterDoor')?541:538,y-74,1,2,W4);R(F('masterDoor')?544:541,y-74,1,2,W4);
+ R(533,y-46,14,3,BR);
+ /* 電話 */
+ R(588,y-25,16,5,'#26202a');R(586,y-28,20,3,'#38303c');R(594,y-25,4,3,'#c9c0ab');
+ /* 樓梯 */
+ const n=16;for(let i=0;i<=n;i++){const x=778-128*i/n,q=416-128*i/n;R(x-4,q,12,3,W2);R(x-4,q+3,12,6,W3);if(i%2===0){R(x+1,q-20,2,20,W1)}}
+ c.strokeStyle=W2;c.lineWidth=3;c.beginPath();c.moveTo(782,396);c.lineTo(652,266);c.stroke();R(776,388,6,28,W1);R(775,385,8,4,BR);
+ /* 大鐘 */
+ y=GY[1];const k=609;
+ B(k-13,y-84,26,84,W1,W2,W3);poly(W2,[k-15,y-84],[k,y-93],[k+15,y-84]);R(k-9,y-52,18,36,W4);if(F('clock')){B(k-9,y-13,18,9,'#170e14',BR,W4)}
+ const sw=F('clock')?Math.round(Math.sin(T*3.1)*4):0;R(k,y-52,1,26,BD);R(k-1+sw/2,y-34,1,10,BD);R(k-3+sw,y-27,6,6,BR);R(k-3+sw,y-27,3,2,BL);
+ c.fillStyle=BR;c.beginPath();c.arc(k,y-68,10,0,7);c.fill();c.fillStyle='#efe6d2';c.beginPath();c.arc(k,y-68,8.4,0,7);c.fill();
+ const hd=(a,l,w)=>{c.strokeStyle=W4;c.lineWidth=w;c.beginPath();c.moveTo(k,y-68);c.lineTo(k+Math.sin(a)*l,y-68-Math.cos(a)*l);c.stroke()};hd(F('clock')?4.36:1.2,4.5,2);if(F('hand'))hd(F('clock')?2.09:0,7,1);
+ /* 廚房地窖門、掃帚 */
+ if(F('hatch')){R(194,y,22,5,'#170e14');for(const x of[199,210])R(x,y-2,2,130,W2);for(let i=y+6;i<GY[0];i+=9)R(199,i,13,2,W1);B(190,y-19,4,19,W1,W2,W3)}else{B(192,y,26,4,W2,BR,W3);R(203,y-1,5,2,'#59606e')}
+ if(!F('broom')){R(304,y-54,2,46,'#c08a4a');poly('#d9b060',[301,y-10],[309,y-10],[312,y],[298,y])}
+ /* 書房 */
+ R(930,y-34,24,24,'#6d2e2c');R(930,y-34,24,3,'#9c4840');R(926,y-20,7,18,'#83393a');R(951,y-20,7,18,'#83393a');R(928,y-3,3,3,W4);R(953,y-3,3,3,W4);
+ R(936,y-22,12,14,'#26202c');R(940,y-22,4,10,'#d8ccb4');R(941,y-21,2,7,'#5a2a34');R(935,y-10,14,5,'#26202c');R(935,y-5,4,5,'#1a1620');R(945,y-5,4,5,'#1a1620');R(938,y-30,8,8,'#c9b8a6');R(938,y-31,8,3,'#cfcfd2');R(937,y-29,2,4,'#cfcfd2');R(944,y-25,3,1,'#8b7a70');R(949,y-14,3,3,'#c9b8a6');
+ const bx=F('bookcase')?1040:1048;B(bx-10,y-66,24,66,W1,W2,W3);for(let i=0;i<4;i++){R(bx-8,y-62+i*16,20,13,W4);for(let j=0;j<5;j++)if(!(i===2&&j===2))R(bx-8+j*4,y-60+i*16+(j+i)%3,3,11-(j+i)%3,['#9c4840','#3d6a7a','#a9833c','#5a4668','#8a7a5a'][(j*2+i)%5])}
+ if(F('gear')||!F('bookcase')){R(bx,y-26,4,6,F('gear')?BR:'#0a060a')}
+ if(F('bookcase')){R(1064,y-48,12,48,'#3a3431');R(1064,y-50,12,2,W2)}else R(1064,y-104,12,104,W3);
+ if(!F('gkey'))R(1128,y-22,5,1,BL);
+ /* 地下 */
+ y=GY[0];
+ if(!F('hook')){R(369,y-84,1,6,'#8b9da0');R(369,y-79,5,2,'#8b9da0');R(373,y-83,2,5,'#8b9da0')}
+ if(F('wall')){R(600,y-46,12,46,'#2b2226');for(const[a,b,w]of[[594,-6,9],[604,-4,8],[614,-7,10],[598,-11,7]])R(a,y+b,w,-b>7?5:-b,'#6a646c')}
+ else{R(600,y-104,12,104,'#59555f');for(let q=y-104;q<y;q+=9)R(600,q+8,12,1,'#4d4953');R(597,y-40,1,9,'#26222a');R(596,y-32,1,8,'#26222a');R(598,y-25,1,10,'#26222a')}
+ if(F('power')){R(262,y-24,4,3,'#9dffb4')}
+ /* 鐵門 */
+ const gx=1196;R(gx-3,y-62,22,62,'#26202a');for(let i=0;i<4;i++)R(gx+i*5,y-58,2,58,'#8b9da0');R(gx-2,y-42,20,3,'#8b9da0');R(gx-2,y-16,20,3,'#8b9da0');R(gx-3,y-32,6,7,BR);R(gx-1,y-30,2,3,W4);R(gx-30,y-3,34,3,'#dfe8f0');R(gx-18,y-5,20,2,'#dfe8f0');R(gx-15,y-6,8,1,'#d8c8a8');
+ R(gx+20,y-104,2,104,'#2b2226');
+ /* 搖椅 */
+ y=GY[3];const rk=F('rock')&&T-(dyn.rk||0)<7?Math.sin((T-dyn.rk)*3)*.14*(1-(T-dyn.rk)/7):0;
+ c.save();c.translate(364,y);c.rotate(rk);R(-9,-3,20,2,W1);R(-8,-13,15,3,W2);R(-9,-32,3,20,W2);R(-7,-30,1,16,W1);R(-7,-10,2,8,W1);R(5,-10,2,8,W1);R(-6,-16,12,3,'#7a2f42');c.restore();
+ if(!F('hand')&&!has('hand')){R(655,y-34,1,1,BL);R(664,y-49,8,1,BL)}
+}
+
+/* ───────── 夜光字跡 ───────── */
+const txt=(s,x,y,sz=12)=>{c.font=sz+'px "Fusion Pixel 12px Proportional TC"';c.fillText(s,x,y)};
+const arrow=(x,y)=>{c.fillRect(x-12,y-1,18,3);c.fillRect(x+3,y-4,2,9);c.fillRect(x+5,y-3,2,7);c.fillRect(x+7,y-1,2,3)};
+const marks=[
+ {r:'cellar',x:580,y:GY[0]-42,f:'markWall',d:m=>{arrow(m.x,m.y);txt('家',m.x-22,m.y+22)}},
+ {r:'corr',x:547,y:GY[2]-74,d:m=>{c.fillRect(m.x,m.y,4,2);c.fillRect(m.x-3,m.y+1,3,2)}},
+ {r:'parlor',x:444,y:GY[1]-74,d:m=>{txt('倒著走',m.x-18,m.y+4);c.fillRect(m.x-18,m.y+8,36,1)}},
+ {r:'master',x:884,y:GY[2]-52,d:m=>{txt('他在聽',m.x-14,m.y-30)}},
+ {r:'study',x:1030,y:GY[1]-46,d:m=>{c.fillRect(m.x-3,m.y,7,7);for(let i=0;i<4;i++)c.fillRect(m.x-3+i*2,m.y-5+(i%3?0:1),1,5);c.fillRect(m.x+5,m.y+1,2,1)}},
+ ...[['我在這裡',1079,-88],['第四十天',1098,-74],['門是我做的',1080,-60],['阿言',1121,-46],['帶我回家',1079,-32]].map(([s,x,q])=>({r:'secret',x:x+s.length*6,y:GY[1]+q,f:'wrote',d:m=>txt(s,x,GY[1]+q+5)})),
+ {r:'tunnel',x:760,y:GY[0]-46,d:m=>arrow(m.x,m.y)},
+ {r:'tunnel',x:920,y:GY[0]-50,d:m=>{txt('再走幾步',m.x-24,m.y)}},
+ {r:'tunnel',x:1080,y:GY[0]-50,d:m=>{txt('就到家了',m.x-24,m.y)}}];
+marks.forEach(m=>m.g=0);
+
+/* ───────── 物品 ───────── */
+const items={
+ torch0:['手電筒（沒電）','外殼還好，就是少了電池。',()=>{R(2,6,8,4,'#7d8798');R(10,4,4,8,'#59606e')}],
+ batt:['電池','從鬧鐘裡拆下來的，還有電。',()=>{B(4,4,8,10,'#c8433a','#f0846a','#7f302f');R(6,2,4,2,BR)}],
+ torch:['手電筒','用滑鼠控制照明方向。',()=>{R(2,6,8,4,'#7d8798');R(10,4,3,8,'#59606e');R(13,3,2,10,'#fff0c4')}],
+ lens:['紫光濾鏡','一片深紫色的玻璃，大小剛好能套在燈頭上。',()=>{c.fillStyle=BR;c.beginPath();c.arc(8,8,6,0,7);c.fill();c.fillStyle='#8a5cff';c.beginPath();c.arc(8,8,4.5,0,7);c.fill();R(5,5,3,2,'#d9c8ff')}],
+ dual:['雙光手電筒','按 Q 切換紫光，能照出夜光漆的痕跡。',()=>{R(2,6,8,4,'#7d8798');R(10,4,3,8,'#59606e');R(13,3,2,5,'#fff0c4');R(13,8,2,5,'#a57bff')}],
+ coin:['硬幣','邊緣很薄，說不定能當螺絲起子。',()=>{c.fillStyle=BD;c.beginPath();c.arc(8,8,6,0,7);c.fill();c.fillStyle=BR;c.beginPath();c.arc(8,8,4.6,0,7);c.fill();R(7,5,2,6,BL)}],
+ fuse:['保險絲','玻璃管裝的，規格和老式配電箱一樣。',()=>{R(4,6,8,5,'#cfe0e0');R(2,6,3,5,'#8b9da0');R(11,6,3,5,'#8b9da0');R(5,8,6,1,'#c8433a')}],
+ broom:['掃帚柄','拆下來的長木桿，前端有個孔。',()=>{for(let i=0;i<12;i++)R(2+i,13-i,2,2,'#c08a4a')}],
+ hook:['鐵鉤','掛火腿用的鉤子，很結實。',()=>{R(7,2,2,7,'#c4cdd0');R(7,11,5,2,'#8b9da0');R(11,7,2,5,'#8b9da0');R(6,9,2,3,'#c4cdd0')}],
+ pole:['長鉤桿','掃帚柄裝上鐵鉤，搆得到天花板了。',()=>{for(let i=0;i<9;i++)R(2+i,13-i,2,2,'#c08a4a');R(11,2,2,4,'#c4cdd0');R(12,2,3,1,'#c4cdd0');R(14,3,1,3,'#c4cdd0')}],
+ hand:['黃銅分針','很長的一根分針，是大型座鐘用的。',()=>{for(let i=0;i<10;i++)R(3+i,12-i,2,1,BR);R(2,11,4,4,BD);R(3,12,2,2,BL)}],
+ hammer:['鐵鎚','素琴的鎚子，柄上刻著一個「琴」字。',()=>{for(let i=0;i<8;i++)R(3+i,13-i,2,2,W2);R(8,2,6,5,'#8b9da0');R(8,2,6,1,'#c4cdd0')}],
+ mkey:['主臥室鑰匙','從大鐘的暗格裡掉出來的。',()=>{R(3,5,5,6,BR);R(5,7,1,2,W4);R(8,7,6,2,BR);R(11,9,1,2,BR);R(13,9,1,3,BR)}],
+ s1:['樂譜殘頁・左','簡譜：1 3 5。右邊被撕掉了。',()=>{R(3,2,8,12,'#d8c8a8');R(10,4,2,3,'#d8c8a8');R(5,5,4,1,W4);R(5,8,4,1,W4)}],
+ s2:['樂譜殘頁・中','簡譜：6 5。邊緣燒焦了。',()=>{R(4,3,7,10,'#c9b48c');R(4,12,7,2,W4);R(5,5,4,1,W4);R(5,8,4,1,W4)}],
+ s3:['樂譜殘頁・右','簡譜：2 4。空白處有一行手寫字。',()=>{R(5,2,8,12,'#d8c8a8');R(3,8,3,3,'#d8c8a8');R(7,5,4,1,W4);R(7,9,4,1,'#6b2028')}],
+ sheet:['樂譜〈回家〉','1 3 5 6 5 2 4。旁邊寫著：「回家的路，要倒著走。」',()=>{R(2,2,12,12,'#d8c8a8');for(let i=0;i<4;i++)R(4,4+i*2,8,1,W4);R(4,12,6,1,'#6b2028')}],
+ gear:['備用齒輪','素琴藏在鋼琴裡的齒輪。',()=>{for(const[a,b]of[[6,1],[6,12],[1,6],[12,6]])R(a,b,3,3,BR);c.fillStyle=BR;c.beginPath();c.arc(7.5,7.5,5,0,7);c.fill();R(6,6,3,3,W4)}],
+ crank:['搖柄','黃銅搖柄，前端是方形的。',()=>{R(3,11,8,2,BR);R(9,4,2,9,BR);R(9,3,5,2,W2);R(2,10,3,4,BD)}],
+ gkey:['手磨鑰匙','用錶殼和髮夾磨出來的，齒痕歪歪斜斜。',()=>{R(2,6,5,5,'#8b9da0');R(4,8,1,1,W4);R(7,8,7,1,'#c4cdd0');R(10,9,1,3,'#c4cdd0');R(12,9,2,2,'#c4cdd0')}]
+};
+const mix=[
+ [['torch0','batt'],'torch','電池剛好放得進去。手電筒亮了。'],
+ [['torch','lens'],'dual','濾鏡卡進燈頭。現在可以切換成紫光了。（按 Q 或右上角的按鈕）'],
+ [['broom','hook'],'pole','鐵鉤鎖進木桿前端的孔。這樣就搆得到高處了。']];
+function give(id){if(!has(id)){S.inv.push(id);sfx('get');bag();toast('取得：'+items[id][0]);save()}}
+function drop(...ids){S.inv=S.inv.filter(i=>!ids.includes(i));if(ids.includes(S.sel))S.sel=null;bag();save()}
+function pick(id){
+ if(busy())return;const p=S.sel;
+ if(p&&p!==id){
+  const m=mix.find(([q])=>q.includes(p)&&q.includes(id));
+  if(m){drop(...m[0]);give(m[1]);sfx('fit');say(m[2]);return}
+  const s=['s1','s2','s3'];
+  if(s.includes(p)&&s.includes(id)){if(s.every(has)){drop(...s);give('sheet');sfx('fit');say('三片拼在一起，是一首叫〈回家〉的曲子。','旁邊有素琴的字：「回家的路，要倒著走。」')}else say('撕開的邊緣對得上，可是還少一片。');return}
+ }
+ S.sel=p===id?null:id;sfx('tick');bag();
+}
+function bag(){
+ $('#bag').innerHTML=S.inv.map((id,i)=>`<button data-i="${id}" aria-pressed="${S.sel===id}" aria-label="${items[id][0]}"><canvas width="16" height="16"></canvas><i>${i+1}</i></button>`).join('');
+ $('#bag').querySelectorAll('button').forEach(b=>{const o=c;c=b.firstChild.getContext('2d');items[b.dataset.i][2]();c=o;b.onclick=()=>{pick(b.dataset.i);b.blur()}});
+ const s=S.sel;$('#info').hidden=!s;$('#info').style.animation='none';void $('#info').offsetWidth;$('#info').style.animation='';if(s)$('#info').innerHTML=`<b>${items[s][0]}</b><br>${items[s][1]}`;
+ $('#uv').hidden=!has('dual');$('#uv').setAttribute('aria-pressed',S.uv);
+}
+
+/* ───────── 線索 ───────── */
+const clues={
+ invite:['修鐘的邀請函','以顧硯山的名義寫給我。每個「鐘」字的最後一筆都往上勾。'],
+ tea:['床頭的茶','杯底有沒化開的白色粉末。我是被迷昏的。'],
+ lock:['插在外面的鑰匙','客房是從外面鎖上的。有人不想讓我太早離開。'],
+ phone:['剪斷的電話線','切口很整齊，是用工具剪的。'],
+ body:['顧硯山之死','白鴉館的主人死在書房的扶手椅上。'],
+ cups:['兩只茶杯','一杯喝完了，有苦杏仁味。另一杯一口也沒動。有人坐在對面，看著他喝完。'],
+ gearash:['壁爐裡的黃銅','灰還溫著，裡面有一團熔掉的齒輪。'],
+ boots:['空的鞋格','管家言叔的雪靴不見了。'],
+ ledger:['管家的帳本','帳本裡的「鐘」字，最後一筆也往上勾。邀請函是言叔寫的。'],
+ vial:['酒架上的空瓶','標籤上畫著骷髏。積灰中間有新的指印。'],
+ bench:['素琴的工作筆記','夜光漆平常看不見，用紫光照才會發亮。她的自畫像是對著鏡子畫的，大鐘的暗格要用畫裡的時刻打開。'],
+ news:['舊報紙','十二月九日刊出：鐘錶師沈素琴兩日前離家，至今未歸。'],
+ portrait:['沒有指針的時鐘','紫光下，自畫像背景裡的時鐘浮現出指針。'],
+ pills:['空的安眠藥瓶','顧硯山的藥。有人把它倒空了。'],
+ photo:['姊弟合照','「素琴與弟弟阿言，攝於老家。」'],
+ coat:['沒帶走的大衣','她在大雪天「離家」，卻把大衣和雪靴都留在衣櫃裡。'],
+ record:['唱片裡的歌聲','素琴的聲音說：出門順著唱，回家倒著唱。'],
+ letter:['藏在琴裡的信','素琴寫給我的信。書房的書牆後面有一間小室。'],
+ diary:['顧硯山的日記','素琴沒有離開。他把她關在牆後面。'],
+ last:['素琴的最後一封信','她磨了四十天的鑰匙，開得了地道，卻開不了眼前的牆。']
+};
+function clue(id){if(!S.clues.includes(id)){S.clues.push(id);save();setTimeout(()=>toast('筆記新增：'+clues[id][0]),500)}}
+
+/* ───────── 對話、提示、彈窗 ───────── */
+let queue=[],talk=null,typed=0,open=null,railing=null,fading=false;
+const busy=()=>talk!==null||!!open||!!railing||fading||mode!=='play';
+function say(...l){queue.push(...l);if(talk===null)next()}
+function next(){
+ if(talk!==null&&typed<talk.length){typed=talk.length;$('#say').textContent=talk;return}
+ let n=queue.shift();while(typeof n==='function'){talk=null;$('#say').hidden=true;n();if(open)return;n=queue.shift()}
+ if(n===undefined){talk=null;$('#say').hidden=true;return}
+ talk=n;typed=calm?n.length:0;$('#say').hidden=false;$('#say').textContent=calm?n:'';
+}
+let toT;function toast(s,big){const t=$('#toast');t.textContent=s;t.className='on'+(big?' big':'');clearTimeout(toT);toT=setTimeout(()=>t.className=t.className.replace('on',''),big?2000:2800)}
+function show(html,cls,mount,onclose){
+ open={onclose,cls};const b=$('#box');b.className=cls||'';b.innerHTML=html+'<button data-x>關上</button>';$('#modal').hidden=false;b.scrollTop=0;
+ b.querySelector('[data-x]').onclick=shut;mount&&mount(b);b.querySelector('[data-x]').focus({preventScroll:true})}
+function shut(){if(!open)return;const f=open.onclose;open=null;$('#modal').hidden=true;$('#box').innerHTML='';f&&f();if(talk===null&&queue.length)next()}
+const paper=(t,b,then)=>show(`<h2>${t}</h2>`+b.split('\n').map(p=>`<p>${p}</p>`).join(''),'paper',null,then);
+
+function notes(){show(`<h2>筆記（${S.clues.length}／${Object.keys(clues).length}）</h2><ul id="log">${S.clues.map(i=>`<li><b>${clues[i][0]}</b>${clues[i][1]}</li>`).reverse().join('')||'<li>還沒有任何線索。四處看看吧。</li>'}</ul>`)}
+function hintText(){
+ const lit=has('torch')||has('dual');
+ const L=[
+ [lit,'行李箱裡有手電筒，床頭的鬧鐘裡有電池。在物品欄先點一個、再點另一個，就能組合。'],
+ [F('vent'),'客房地板上有通風口。衣帽架上的外套口袋裡，有能轉開螺絲的東西。先點選它，再對通風口互動。'],
+ [F('body'),'從二樓走廊下樓，看看一樓大廳東邊的書房。'],
+ [F('fusein')||has('fuse'),'屋裡沒電。廚房在一樓西邊，櫥櫃抽屜裡有保險絲。'],
+ [F('power'),'廚房地板有一道地窖門，下面就是配電室。裝上保險絲後，讓電流同時接到三個出口。'],
+ [F('attic')||has('pole'),'走廊天花板的閣樓門太高了。廚房的掃帚加上酒窖的鐵鉤，可以組成長鉤桿。'],
+ [F('attic'),'選取長鉤桿，去二樓走廊拉下閣樓門。'],
+ [has('dual'),'閣樓工作檯上有紫光濾鏡，把它和手電筒組合起來。'],
+ [F('hand')||has('hand'),'大廳的座鐘缺一根分針。閣樓的零件架上找得到。'],
+ [F('clock'),F('sawUV')?'自畫像是對著鏡子畫的，所以時鐘左右相反。把看到的鐘面左右翻轉，再去調大廳的鐘。':'先看閣樓的工作筆記，再用紫光照走廊上的自畫像。'],
+ [F('masterDoor'),'大鐘暗格裡的鑰匙，能打開二樓東邊的主臥室。'],
+ [F('piano')||has('sheet'),'樂譜撕成了三片：走廊的電話桌、書房的壁爐、主臥室的衣櫃。集滿之後組合起來。'],
+ [F('piano'),'去琴房彈〈回家〉。樂譜旁寫著要「倒著走」，所以從最後一個音彈回第一個音。'],
+ [F('drawer'),'書房抽屜要的是素琴離開的日期。閣樓舊報紙的日期是十二月九日，寫的是「兩日前」。'],
+ [F('bookcase'),'書房東側的書櫃有個機關。先裝齒輪，再用搖柄。'],
+ [F('gkey'),'看看小室工作檯上的信。用紫光照照牆壁。'],
+ [F('markWall'),'信上說地窖東牆是空的。去酒窖東側，用紫光照牆。'],
+ [F('wall'),'用鐵鎚敲開酒窖東牆。鐵鎚在閣樓的工具箱。'],
+ [F('end'),'沿著地道往東走，用手磨鑰匙打開鐵門。']];
+ return (L.find(q=>!q[0])||[0,'沒有需要提示的事了。'])[1]}
+
+/* ───────── 謎題 ───────── */
+function clockFace(h,m,o={}){
+ const a=(h%12+m/60)*30,b=m*6,f=o.flip?-1:1;
+ return `<svg viewBox="-50 -50 100 100" width="230" role="img" aria-label="鐘面"><circle r="48" fill="#8a5a28"/><circle r="45" fill="#d9a24a"/><circle r="40" fill="#efe6d2"/>${[...Array(12)].map((_,i)=>`<rect x="-1.5" y="-38" width="3" height="${i%3?5:9}" fill="#331d19" transform="rotate(${i*30})"/>`).join('')}<path d="M-2.5 5V-20L0-25 2.5-20V5z" fill="#331d19" transform="rotate(${a*f})"/><path d="M-1.4 7V-33L0-36 1.4-33V7z" fill="#6b2028" transform="rotate(${b*f})"/><circle r="4" fill="#8a5a28"/></svg>`}
+function clockPuzzle(){
+ let h=1,m=0;
+ show(`<h2>大廳座鐘</h2><div id="face"></div><div class="row"><button data-h="-1">◀ 時針</button><button data-h="1">時針 ▶</button><button data-m="-5">◀ 分針</button><button data-m="5">分針 ▶</button></div><p class="msg">指針可以自由撥動。</p><button id="ring">拉下鐘錘</button>`,'',b=>{
+  const d=()=>b.querySelector('#face').innerHTML=clockFace(h,m);d();
+  b.querySelectorAll('[data-h],[data-m]').forEach(q=>q.onclick=()=>{h=(h+ +(q.dataset.h||0)+12)%12;m=(m+ +(q.dataset.m||0)+60)%60;sfx('tick');d()});
+  b.querySelector('#ring').onclick=()=>{
+   if(h===8&&m===20){set('clock');sfx('chime');give('mkey');open.onclose=()=>{say('鐘擺動了起來。底座彈開一個暗格，裡面有一把鑰匙。','吊牌上寫著「主臥室」。')};shut()}
+   else{sfx('no');b.querySelector('.msg').textContent=h===3&&m===40?'鐘裡喀了一聲，又彈了回去。時刻很接近……是不是左右反了？':'什麼事也沒發生。'}}})}
+function portrait(){
+ const uv=S.uv;
+ show(`<h2>《鏡中自畫像》沈素琴</h2><canvas id="pic" width="96" height="112" style="width:min(300px,70vw);image-rendering:pixelated"></canvas><p class="msg">${uv?'紫光一照，背景裡的鐘面浮出了發亮的指針。':'她左手拿著畫筆，看著我。背後的時鐘沒有指針。'}</p>`,'',b=>{
+  const o=c;c=b.querySelector('#pic').getContext('2d');
+  B(0,0,96,112,BD,BR,W4);R(5,5,86,102,uv?'#231a42':'#4b5c50');for(let i=0;i<9;i++)R(5+i*10,5,1,102,uv?'#2b2050':'#445448');
+  const s=(a,q)=>uv?q:a;
+  R(24,30,28,30,s('#33201f','#150f28'));R(21,38,8,34,s('#33201f','#150f28'));R(29,34,20,24,s('#e6bd98','#6a5698'));R(29,34,5,24,s('#c99a78','#544484'));R(28,30,22,7,s('#33201f','#150f28'));
+  R(34,43,3,3,s('#33201f','#150f28'));R(43,43,3,3,s('#33201f','#150f28'));R(33,41,5,1,s('#33201f','#150f28'));R(42,41,5,1,s('#33201f','#150f28'));R(40,46,2,4,s('#c99a78','#544484'));R(37,53,6,1,s('#9c4840','#3a2c68'));
+  R(35,58,8,7,s('#c99a78','#544484'));R(18,64,42,43,s('#7a2f42','#332458'));R(18,64,8,43,s('#5a2030','#281c48'));R(33,64,12,8,s('#efe6d2','#8a78b8'));
+  R(58,72,8,22,s('#7a2f42','#332458'));R(62,66,7,7,s('#e6bd98','#6a5698'));R(64,54,2,16,s('#c08a4a','#4a3a70'));R(63,50,4,5,s('#9dd0b0','#9dffb4'));
+  c.fillStyle=s(BD,'#4a3a70');c.beginPath();c.arc(70,27,20,0,7);c.fill();c.fillStyle=s('#efe6d2','#5b4a88');c.beginPath();c.arc(70,27,17.5,0,7);c.fill();
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;R(69.5+Math.sin(a)*15,26.5-Math.cos(a)*15,i%3?1:2,i%3?1:2,s(W4,'#1b1434'))}
+  if(uv){c.strokeStyle='#9dffb4';for(const[a,l,w]of[[110,7,3.4],[240,14,1.6]]){const q=a*Math.PI/180;c.lineWidth=w;c.beginPath();c.moveTo(70,27);c.lineTo(70+Math.sin(q)*l,27-Math.cos(q)*l);c.stroke()}set('sawUV');clue('portrait')}
+  c=o})}
+function codePuzzle(){
+ const v=[0,0,0,0];
+ show(`<h2>書桌抽屜</h2><p>黃銅鎖上刻著一行字：「她離開我的那一天」</p><div class="row">${v.map((_,i)=>`<div class="dial"><button data-u="${i}" aria-label="第${i+1}位加一">▲</button><span>0</span><button data-d="${i}" aria-label="第${i+1}位減一">▼</button></div>`).join('')}</div><p class="msg">四位數，月和日。</p><button id="try">拉開抽屜</button>`,'',b=>{
+  const sp=b.querySelectorAll('.dial span');b.querySelectorAll('[data-u],[data-d]').forEach(q=>q.onclick=()=>{const i=+(q.dataset.u??q.dataset.d);v[i]=(v[i]+(q.dataset.u!=null?1:9))%10;sp[i].textContent=v[i];sfx('tick')});
+  b.querySelector('#try').onclick=()=>{const s=v.join('');
+   if(s==='1207'){set('drawer');give('crank');open.onclose=()=>{clue('diary');paper('顧硯山的日記','她說要回老家，再也不做鐘了。可是沒有她的鐘，就沒有白鴉館。\n我只是請她留下來。牆後面那間小室很暖和，我每天都給她送飯。\n今天她沒有碰飯。昨天也沒有。\n——\n十二月六日。來修鐘的客人，是她的徒弟。我把門上的齒輪丟進火裡，搖柄鎖進抽屜。這樣就沒有人會去打擾她了。',()=>say('……她從來沒有離開過這棟房子。','抽屜最裡面放著一支搖柄。'))};shut()}
+   else{sfx('no');b.querySelector('.msg').textContent=s==='1209'?'差一點。九日是報紙刊出的日子，她離開得更早。':'鎖沒有動。'}}})}
+const PIANO='4256531';
+function pianoPuzzle(){
+ let p='';const sh=has('sheet');
+ show(`<h2>鋼琴</h2>${sh?'<p class="note">1 3 5 6 5 2 4</p><p>「回家的路，要倒著走。」</p>':'<p>譜架上空空的，只留下撕過的紙邊。</p>'}<div id="keys">${[1,2,3,4,5,6,7].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div><p class="msg">按琴鍵，或鍵盤 1 到 7。</p>`,'',b=>{
+  open.key=n=>{p=(p+n).slice(-7);note(n);const k=b.querySelector(`[data-n="${n}"]`);k.classList.add('down');setTimeout(()=>k.classList.remove('down'),160);
+   if(F('piano')||!sh)return;
+   if(p===PIANO){const me=open;setTimeout(()=>{if(open!==me)return;set('piano');drop('sheet');give('gear');open.onclose=()=>{clue('letter');paper('給我的徒弟','如果你讀到這封信，代表我沒能去車站。\n這架琴認得〈回家〉，也只有你和我知道該怎麼彈。\n他書房的書牆後面有一間小室，門是我做的。這是備用的齒輪。\n萬一哪天我不見了，先去那裡找我。\n素琴',()=>say('琴身側面的暗格裡，除了信，還有一枚齒輪。'))};shut()},600)}
+   else if(p==='1356524'){b.querySelector('.msg').textContent='旋律對了，琴裡的機關卻只動了一下。方向好像不對。'}};
+  b.querySelectorAll('[data-n]').forEach(k=>k.onclick=()=>open.key(k.dataset.n))})}
+function wirePuzzle(){
+ const base=[3,6,12,6,10, 10,13,3,9,5, 6,3,14,10,10, 9,10,3,10,10],rot=(m,n)=>{while(n--)m=(m<<1|m>>3)&15;return m};
+ const g=base.map(m=>rot(m,1+Math.floor(Math.random()*3)));const out=[[4,'書房'],[14,'大廳'],[19,'地窖']];
+ const flow=()=>{const on=new Set;if(!(g[5]&8))return on;const st=[5];on.add(5);while(st.length){const i=st.pop(),r=i/5|0,q=i%5;for(const[b,o,dr,dq]of[[1,4,-1,0],[2,8,0,1],[4,1,1,0],[8,2,0,-1]]){const R2=r+dr,Q=q+dq,j=R2*5+Q;if(g[i]&b&&R2>=0&&R2<4&&Q>=0&&Q<5&&g[j]&o&&!on.has(j)){on.add(j);st.push(j)}}}return on};
+ show(`<h2>配電箱</h2><p>轉動線路，讓電流同時通到右邊三個出口。</p><div id="wire"></div><p class="msg"></p>`,'',b=>{
+  const w=b.querySelector('#wire');
+  const draw=()=>{const on=flow();let h='';for(let r=0;r<4;r++){h+=`<span class="on">${r===1?'電源':''}</span>`;for(let q=0;q<5;q++){const i=r*5+q,m=g[i],k=on.has(i)?'#f0b45a':'#6a5a64';h+=`<button data-i="${i}" aria-label="線路 ${r+1}-${q+1}"><svg viewBox="0 0 24 24" fill="${k}"><rect x="9" y="9" width="6" height="6"/>${m&1?'<rect x="9" width="6" height="12"/>':''}${m&2?'<rect x="12" y="9" width="12" height="6"/>':''}${m&4?'<rect x="9" y="12" width="6" height="12"/>':''}${m&8?'<rect y="9" width="12" height="6"/>':''}</svg></button>`}
+    const o=out.find(e=>(e[0]/5|0)===r),ok=o&&on.has(o[0])&&g[o[0]]&2;h+=`<span class="${ok?'on':''}">${o?o[1]:''}</span>`}
+   w.innerHTML=h;w.querySelectorAll('button').forEach(k=>k.onclick=()=>{const i=+k.dataset.i;g[i]=rot(g[i],1);sfx('tick');draw();w.querySelector(`[data-i="${i}"]`).focus({preventScroll:true});
+    const on=flow();if(out.every(e=>on.has(e[0])&&g[e[0]]&2)){const me=open;w.style.pointerEvents='none';setTimeout(()=>{if(open!==me)return;set('power');sfx('power');open.onclose=()=>say('保險絲嗡了一聲。頭頂傳來燈泡一盞盞亮起的聲音。','東邊的鐵捲門升上去了。',()=>{sfx('creak');toast('樓上……有椅子搖晃的聲音？')});shut()},500)}})};
+  draw();open.wire=g;open.redraw=draw})}
+
+/* ───────── 可互動的東西 ───────── */
+const need=(id,txt,ok)=>{if(S.sel===id)ok();else say(txt,...(has(id)?['（物品欄裡也許有用得上的東西。先點選它，再互動。）']:[]))};
+const spots=[
+ /* 客房 */
+ {r:'guest',x:142,h:20,n:'行李箱',go(){if(F('case'))return say('只剩換洗衣物和修鐘工具的空盒子。工具被人拿走了。');set('case');give('torch0');say('我的行李箱。工具全都不見了，只剩一支手電筒。','按了開關，沒反應。電池也被拿走了。')}},
+ {r:'guest',x:186,h:26,n:'床',go(){say('我剛才就是在這裡醒來的。頭還很痛。')}},
+ {r:'guest',x:226,h:30,n:'鬧鐘',go(){if(F('batt'))return say('鬧鐘停在七點二十六分。');set('batt');give('batt');say('鬧鐘還在走，早上七點多了，窗外卻還是黑的。','我把背蓋打開，拆出了電池。')}},
+ {r:'guest',x:241,h:28,n:'茶杯',go(){clue('tea');say('昨晚管家言叔端來的茶。杯底有一層沒化開的白色粉末。','喝完之後的事，我一點也想不起來。')}},
+ {r:'guest',x:264,h:56,n:'外套',go(){if(!F('coat')){set('coat');give('coin')}clue('invite');paper('邀請函','聽聞你是素琴當年唯一的徒弟。\n館中大鐘停擺十年，城裡的修鐘師傅沒有一個修得好這座鐘。\n酬金從優，務請在大雪封山之前到來。\n顧硯山',()=>say('奇怪的是，每個「鐘」字的最後一筆都往上勾。','口袋裡還有一枚硬幣。'))}},
+ {r:'guest',x:296,h:14,n:()=>F('vent')?'鑽進通風口':'通風口',go(){if(F('vent'))return ride('vent',1);need('coin','地板上的通風口，大小剛好能鑽進去。蓋子用一字螺絲鎖著，徒手轉不開。',()=>{if(!has('torch')&&!has('dual'))return say('下面黑得什麼都看不見。先弄到能照明的東西再下去。');set('vent');drop('coin');sfx('fit');say('硬幣的邊緣剛好卡進螺絲。蓋子鬆開了。')})}},
+ {r:'guest',x:322,h:50,n:'房門',when:()=>!F('guestDoor'),go(){sfx('no');say('打不開。從鑰匙孔看過去，外面被什麼東西塞住了。')}},
+ /* 走廊 */
+ {r:'corr',x:356,h:50,n:'客房房門',when:()=>!F('guestDoor'),go(){set('guestDoor');clue('lock');sfx('creak');say('鑰匙就插在外面的鎖孔裡。','有人把我反鎖在房間，然後把鑰匙留在這裡。')}},
+ {r:'corr',x:384,h:14,n:'鑽進通風口',go(){ride('vent',-1)}},
+ {r:'corr',x:470,h:60,n:()=>F('attic')?'爬上閣樓':'天花板的拉環',go(){if(F('attic'))return ride('ladder',1);need('pole','天花板上有閣樓的活門，拉環離我還有一大段距離。得用長一點、前端能勾住的東西。',()=>{set('attic');drop('pole');sfx('creak');say('鉤子勾住拉環。活門打開，一道木梯滑了下來。')})}},
+ {r:'corr',x:540,h:90,n:'自畫像',go(){portrait()}},
+ {r:'corr',x:596,h:34,n:'電話桌',go(){clue('phone');if(!F('s1')){set('s1');give('s1');say('話筒裡一點聲音也沒有。電話線被剪斷了，切口很整齊。','抽屜裡有一張撕破的樂譜。')}else say('電話線被剪斷了。')}},
+ {r:'corr',x:650,h:40,n:'下樓',go(){ride('stairs',-1)}},
+ {r:'corr',x:692,h:50,n:'主臥室的門',when:()=>!F('masterDoor'),go(){need('mkey','門鎖著。門牌寫著「主臥室」。',()=>{set('masterDoor');drop('mkey');sfx('creak');say('鎖開了。門後飄出很久沒有流動過的空氣。')})}},
+ /* 主臥室 */
+ {r:'master',x:729,h:28,n:'床頭櫃',go(){clue('pills');say('顧先生的安眠藥。瓶子是空的，蓋子還沒蓋好。','我想起昨晚那杯茶。')}},
+ {r:'master',x:770,h:28,n:'雙人床',go(){say('兩個枕頭。其中一個積了厚厚的灰，十年沒有人碰過。')}},
+ {r:'master',x:821,h:54,n:'梳妝台',go(){clue('photo');paper('夾在鏡子後面的照片','（一個女孩牽著小男孩，站在鐘錶行門口。）\n「素琴與弟弟阿言，攝於老家。」',()=>say('阿言……這屋裡的管家，大家都叫他言叔。','顧先生知道自己雇的人是誰嗎？'))}},
+ {r:'master',x:915,h:70,n:'衣櫃',go(){clue('coat');if(F('s3'))return say('大衣、圍巾、雪靴，一件都沒少。');set('s3');give('s3');say('衣櫃裡掛滿素琴的衣服。大衣、圍巾、雪靴，一件都沒少。','外面都說她是在大雪天離家出走的。連大衣都沒穿？','其中一件大衣的口袋裡，有一片樂譜。')}},
+ /* 閣樓 */
+ {r:'attic',x:364,h:36,n:'搖椅',go(){say('椅子已經不搖了。坐墊上沒有灰。')}},
+ {r:'attic',x:411,h:28,n:'舊報紙',go(){clue('news');paper('山城日報　十二月九日','名鐘錶師離家　大雪中斷搜尋\n白鴉館主人顧硯山之妻、知名鐘錶師沈素琴，兩日前離家後音訊全無。\n顧氏表示，其妻「帶著行李自行離去」。連日大雪封山，警方已中止搜尋。')}},
+ {r:'attic',x:470,h:40,n:'爬下梯子',go(){ride('ladder',-1)}},
+ {r:'attic',x:562,h:46,n:'工作檯',go(){clue('bench');const f=!F('lens');set('lens');if(f)give('lens');paper('素琴的工作筆記','夜光漆：平常什麼都看不見，用紫光一照就會發亮。\n自畫像完成了。我是對著鏡子畫的，所以畫裡的我成了左撇子。真好笑。\n給大廳的座鐘做了一個暗格，放備用鑰匙。把鐘調到畫裡那個時刻，它就會打開。\n別忘了，鐘不會照鏡子。',()=>{if(f){say('筆記下面壓著一片深紫色的玻璃濾鏡。')}})}},
+ {r:'attic',x:617,h:20,n:'工具箱',go(){if(F('hammer'))return say('剩下的都是修錶用的小工具。');set('hammer');give('hammer');say('素琴的工具，每一件都擦得很乾淨。我拿走了鐵鎚。')}},
+ {r:'attic',x:664,h:68,n:'零件架',go(){if(F('handgot'))return say('滿架子的小鐘，全都停在不同的時刻。');set('handgot');give('hand');say('滿架子的小鐘，全都停在不同的時刻。','其中有一根特別長的分針，上面貼著紙條：「大廳」。')}},
+ /* 廚房 */
+ {r:'kitchen',x:138,h:42,n:'爐台',go(){say('水壺還有一點溫度。言叔離開還不到幾個小時。')}},
+ {r:'kitchen',x:174,h:30,n:'帳本',go(){clue('ledger');paper('管家的帳本','十二月四日　煤炭三袋、茶葉一罐\n十二月五日　修鐘師傅一名，備妥客房\n十二月六日　請鐘匠用茶。請先生用茶。',()=>say('「鐘」字的最後一筆往上勾。和我的邀請函一模一樣。','寫信請我來的不是顧先生，是言叔。'))}},
+ {r:'kitchen',x:205,h:16,n:()=>F('hatch')?'爬下地窖':'地窖門',go(){if(F('hatch'))return ride('hatch',1);set('hatch');sfx('creak');say('我拉開地板上的木門。冷空氣從下面冒上來。')}},
+ {r:'kitchen',x:261,h:36,n:'櫥櫃抽屜',go(){if(F('fusegot'))return say('剩下的都是餐具。');set('fusegot');give('fuse');say('刀叉、麻繩、蠟燭頭。還有一支備用保險絲。')}},
+ {r:'kitchen',x:305,h:58,n:'掃帚',when:()=>!F('broom'),go(){set('broom');give('broom');say('掃帚頭早就鬆了。我把木柄拆了下來。')}},
+ /* 琴房 */
+ {r:'parlor',x:376,h:34,n:'沙發',go(){say('坐墊凹了一塊，朝著鋼琴。有人常常坐在這裡，看著沒有人彈的琴。')}},
+ {r:'parlor',x:444,h:60,n:'鋼琴',go(){if(F('piano'))return say('琴聲還留在房間裡。');pianoPuzzle()}},
+ {r:'parlor',x:540,h:48,n:'留聲機',go(){if(!F('power'))return say('電動留聲機，沒電就不會轉。唱片標籤上寫著〈回家〉。');clue('record');[1,3,5,6,5,2,4].reverse().forEach((n,i)=>setTimeout(()=>note(n,.35),300+i*420));say('唱片轉了起來。一個女人輕輕哼著歌，唱到一半自己笑了。','「出門的時候順著唱。回家的時候，就要倒著唱。」')}},
+ {r:'parlor',x:554,h:50,n:'通往大廳的門',when:()=>!F('parlorDoor'),go(){set('parlorDoor');sfx('creak')}},
+ /* 大廳 */
+ {r:'hall',x:584,h:50,n:'通往琴房的門',when:()=>!F('parlorDoor'),go(){set('parlorDoor');sfx('creak')}},
+ {r:'hall',x:609,h:96,n:'大座鐘',go(){if(F('clock'))return say('鐘擺規律地擺動。停了十年的時間，又開始走了。');if(F('hand'))return clockPuzzle();need('hand','素琴做的座鐘，停擺十年了。鐘面上只剩時針，分針不見了。',()=>{set('hand');drop('hand');sfx('fit');say('分針卡進軸心，大小剛好。',clockPuzzle)})}},
+ {r:'hall',x:700,h:66,n:'大門',go(){if(!F('front')){set('front');sfx('no')}say('門外纏著鐵鍊。從門縫看出去，有一排往外走的腳印，快被雪蓋掉了。')}},
+ {r:'hall',x:778,h:40,n:'上樓',go(){ride('stairs',1)}},
+ {r:'hall',x:822,h:34,n:'鞋櫃',go(){clue('boots');say('我的靴子，顧先生的皮鞋。貼著「言」的那一格是空的。')}},
+ {r:'hall',x:850,h:50,n:'書房的門',when:()=>!F('studyDoor'),go(){set('studyDoor');sfx('creak');say('門沒有鎖。裡面有燒過木柴的味道。')}},
+ /* 書房 */
+ {r:'study',x:900,h:50,n:'壁爐',go(){clue('gearash');if(F('s2'))return say('灰裡有一團熔掉的黃銅，看得出齒輪的形狀。');set('s2');give('s2');say('灰還溫著。一團熔掉的黃銅黏在鐵架上，看得出齒輪的形狀。','旁邊有一片沒燒完的樂譜。')}},
+ {r:'study',x:942,h:38,n:'顧硯山',go(){clue('body');set('body');say('顧先生坐在扶手椅上，頭垂著，像是睡著了。','我碰了碰他的手。冰的。','胸前的懷錶還在走。')}},
+ {r:'study',x:979,h:34,n:'桌上的茶具',go(){clue('cups');say('兩只茶杯。一杯喝完了，杯底有苦杏仁的味道。','另一杯是滿的，一口也沒動。昨晚有人坐在他對面，看著他喝完。')}},
+ {r:'study',x:1010,h:28,n:'上鎖的抽屜',go(){if(F('drawer'))return say('抽屜空了。');codePuzzle()}},
+ {r:'study',x:1046,h:70,n:'書櫃',when:()=>!F('bookcase'),go(){
+   if(!F('gear'))return need('gear','少了一本書的地方，露出一個齒輪形狀的缺口。地板上有弧形的刮痕。',()=>{set('gear');drop('gear');sfx('fit');say('齒輪咬合得剛剛好。旁邊還有一個方形的小孔。')});
+   need('crank','齒輪裝好了。旁邊那個方形的小孔，應該要插進什麼東西來轉動。',()=>{set('bookcase');drop('crank');sfx('creak');fade(()=>{},()=>{say('整面書櫃往旁邊滑開。牆後面是一條窄窄的走道。',()=>{sfx('chime');toast('大鐘敲了八下。')})})})}},
+ /* 小室 */
+ {r:'secret',x:1096,h:22,n:'小床',go(){say('毯子蓋得很整齊。毯子下面的輪廓很小。','我沒有掀開。','「……師父，我來了。」')}},
+ {r:'secret',x:1133,h:32,n:'工作檯',go(){clue('last');const f=!F('gkey');set('gkey');if(f)give('gkey');paper('最後一封信','不知道今天是第幾天了。\n這把鑰匙我磨了四十天，用的是錶殼和髮夾。它開得了地道的鐵門，卻開不了我眼前這道牆。\n門的齒輪在外面，我在裡面。是我自己把它做得這麼好的。\n夜光漆還剩一點。想說的話，我都寫在牆上了。他看不見。\n如果是你找到我，請帶我回家。地窖東邊的牆是空的，後面就是路。\n素琴',()=>{if(f)say('信紙底下壓著一把鑰匙，齒痕歪歪斜斜。')})}},
+ /* 地下 */
+ {r:'boiler',x:142,h:62,n:'鍋爐',go(){say('爐火快熄了。壓力表的指針微微抖動。')}},
+ {r:'boiler',x:205,h:40,n:'爬上廚房',go(){ride('hatch',-1)}},
+ {r:'boiler',x:271,h:70,n:'配電箱',go(){if(F('power'))return say('電力已經恢復了。');if(F('fusein'))return wirePuzzle();need('fuse','保險絲燒斷了。沒有新的，整棟房子都不會有電。',()=>{set('fusein');drop('fuse');sfx('fit');say('新的保險絲裝好了。可是線路也被人動過。',wirePuzzle)})}},
+ {r:'boiler',x:322,h:50,n:'鐵捲門',when:()=>!F('power'),go(){sfx('no');say('電動鐵捲門。沒電就打不開。')}},
+ {r:'cellar',x:375,h:88,n:'掛鉤',when:()=>!F('hook'),go(){set('hook');give('hook');say('掛火腿用的鐵鉤，一轉就拆下來了。')}},
+ {r:'cellar',x:452,h:66,n:'酒架',go(){clue('vial');say('整排酒瓶之間空了一格，塞著一只小藥瓶。標籤上畫著骷髏，裡面是空的。','灰塵中間有新的指印。')}},
+ {r:'cellar',x:588,h:46,n:()=>F('markWall')?'空心的牆':'東側的牆',when:()=>!F('wall'),go(){if(!F('markWall'))return say('石牆上有細細的裂縫。看起來和其他牆差不多。');need('hammer','夜光漆畫的箭頭，指著這面牆。敲一敲，後面是空的。',()=>{set('wall');sfx('smash');shake=.6;say('第三下，磚塊往裡面倒了下去。','有風。後面通往外面。')})}},
+ {r:'tunnel',x:1186,h:66,n:'鐵門',go(){if(F('end'))return ending();need('gkey','生鏽的鐵門。雪從欄杆之間飄進來，地上有一張紙條和一盞提燈的光。',()=>{set('end');sfx('fit');drop('gkey');say('歪歪斜斜的齒痕，一格一格卡進鎖裡。','轉動了。',()=>paper('門外的紙條','你走到這裡，表示你找到她了。謝謝你。\n我是她的弟弟。我在這屋子裡找了八年。每一道機關都是姊姊的手藝，我一道也看不懂。能看懂的只有你。\n昨晚他喝下茶，終於承認她從來沒有離開過這棟房子。可是他沒說在哪裡，就再也說不出話了。\n我怕你一看到屍體就走，所以鎖上了門，也讓你睡了一覺。對不起。\n我去鎮上自首了。天亮以後會有人來。在那之前，請你陪陪她。\n沈言',ending))})}}
+];
+const label=s=>typeof s.n==='function'?s.n():s.n;
+function ride(id,dir){const r=rails[id],p=dir>0?r.p:[...r.p].reverse();let len=0;const seg=p.slice(1).map((q,i)=>{const l=Math.hypot(q[0]-p[i][0],q[1]-p[i][1]);len+=l;return l});
+ walkTo=null;railing={id,r,p,seg,len,s:0,to:dir>0?r.b:r.a};P.x=p[0][0]}
+function fade(mid,end){fading=true;$('#black').classList.add('on');setTimeout(()=>{mid();$('#black').classList.remove('on');setTimeout(()=>{fading=false;end&&end()},900)},1200)}
+function ending(){
+ fading=true;$('#black').classList.add('on');
+ setTimeout(()=>{fading=false;mode='end';try{localStorage.removeItem(KEY)}catch(e){}$('#black').classList.remove('on');$('#hud').hidden=$('#act').hidden=$('#info').hidden=true;$('#game').classList.remove('touch');
+  const m=Math.max(1,Math.round(S.time/60));$('#ttl').textContent='天亮了';$('#sub').textContent=`雪停了。我把提燈掛在地道口，好讓她看得見路。屋子裡的大鐘敲了八下。十年來第一次，時間是對的。`;
+  $('#how').textContent=`遊玩 ${m} 分鐘，找到 ${S.clues.length}／${Object.keys(clues).length} 條線索。`;$('#go').textContent='從頭再玩';$('#cont').hidden=true;$('#cover').hidden=false;sfx('chime')},1400)}
+
+/* ───────── 聲音 ───────── */
+let ac,master,muted=false;
+function audio(){
+ if(ac)return ac.resume();try{ac=new(window.AudioContext||window.webkitAudioContext)}catch(e){return}
+ master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);
+ const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let q=0;for(let i=0;i<d.length;i++){q=q*.98+(Math.random()*2-1)*.02;d[i]=q*6}
+ n.buffer=b;n.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=320;f.Q.value=1.4;const g=ac.createGain();g.gain.value=.16;
+ const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.09;lg.gain.value=170;l.connect(lg).connect(f.frequency);l.start();n.connect(f).connect(g).connect(master);n.start()}
+function tone(fr,t,v,type='sine',at=0,to){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(fr,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+t);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.008);g.gain.exponentialRampToValueAtTime(.0008,s+t);o.connect(g).connect(master);o.start(s);o.stop(s+t+.05)}
+function note(n,v=.5){const f=[0,261.6,293.7,329.6,349.2,392,440,493.9][n];tone(f,1.6,v,'triangle');tone(f*2,.8,v*.2)}
+function sfx(k){({tick:()=>tone(1400,.04,.12,'square'),get:()=>{tone(660,.14,.2,'triangle');tone(990,.25,.2,'triangle',.09)},fit:()=>{tone(180,.09,.4,'square');tone(520,.12,.2,'triangle',.07)},no:()=>{tone(110,.12,.35,'square');tone(90,.14,.3,'square',.12)},
+ creak:()=>{for(let i=0;i<7;i++)tone(190+Math.random()*130,.12,.1,'sawtooth',i*.09,120)},power:()=>{tone(60,1.6,.35,'sawtooth',0,120);tone(120,1.2,.12,'square',.4)},smash:()=>{for(let i=0;i<3;i++){tone(90,.25,.7,'square',i*.45,40)}for(let i=0;i<10;i++)tone(200+Math.random()*300,.08,.2,'square',1.1+i*.05,60)},
+ chime:()=>{for(let i=0;i<3;i++){tone(196,3,.35,'sine',i*1.3);tone(392.5,2,.14,'sine',i*1.3);tone(587,1.2,.07,'sine',i*1.3)}},step:()=>tone(80+Math.random()*25,.05,.16,'triangle')})[k]?.()}
+
+/* ───────── 更新 ───────── */
+const P={x:186,y:288,d:1,w:0,pose:'idle'},keys={},cam={x:0,y:0},room$={};
+let aim={on:false,x:0,y:0,a:0},walkTo=null,near=null,shake=0,cur=null,stepT=0,ev=null,saveT=0;
+const lit=()=>has('torch')||has('dual');
+function blocked(f,x,nx){return gaps.some(g=>g.f===f&&!g.open()&&(x<g.x?nx>g.x-11:nx<g.x+11))}
+function update(dt){
+ T+=dt;if(mode!=='play')return;S.time+=dt;
+ if(talk!==null&&typed<talk.length){typed=Math.min(talk.length,typed+dt*38);$('#say').textContent=talk.slice(0,Math.floor(typed))}
+ shake=Math.max(0,shake-dt);P.pose='idle';
+ if(railing){const q=railing;q.s=Math.min(q.len,q.s+q.r.sp*dt);let s=q.s,i=0;while(i<q.seg.length-1&&s>q.seg[i])s-=q.seg[i++];const a=q.p[i],b=q.p[i+1],k=s/q.seg[i];P.x=a[0]+(b[0]-a[0])*k;P.y=a[1]+(b[1]-a[1])*k;if(b[0]!==a[0])P.d=b[0]>a[0]?1:-1;
+  P.pose=q.id==='vent'&&i!==1?'crawl':q.r.pose;P.w+=dt*9;if((stepT-=dt)<0){stepT=.3;sfx('step')}if(q.s>=q.len){S.f=q.to;P.y=GY[S.f];railing=null;save()}}
+ else{
+  P.y=GY[S.f];let mv=0;
+  if(!busy()){mv=(keys.r?1:0)-(keys.l?1:0);if(mv)walkTo=null;else if(walkTo){const d=walkTo.x-P.x;if(Math.abs(d)<3){const s=walkTo.s;walkTo=null;if(s)s.go()}else mv=Math.sign(d)}}
+  if(mv){const nx=P.x+mv*(keys.run?150:92)*dt,lo=S.f===3?350:120,hi={3:692,2:F('masterDoor')?952:690,1:F('bookcase')?1142:1034,0:F('wall')?1186:590}[S.f];
+   if(nx<lo||nx>hi||blocked(S.f,P.x,nx)){walkTo=null}else{P.x=nx;P.pose='walk';P.w+=dt*(keys.run?15:10);if((stepT-=dt)<0){stepT=keys.run?.2:.32;sfx('step')}}P.d=mv}
+ }
+ S.x=P.x;cur=railing?null:roomAt(S.f,P.x);
+ if(cur&&!S.seen[cur.id]){S.seen[cur.id]=1;toast(cur.n,1);if(cur.id==='attic'){set('rock');dyn.rk=T}if(cur.id==='secret')tone(98,3,.2)}
+ if(cur?.id==='parlor'&&F('body')&&!F('ghost')&&!busy()){set('ghost');ev={t:0};setTimeout(()=>toast('窗外……剛才有人走過去？'),1500)}
+ if(ev&&(ev.t+=dt)>3)ev=null;
+ for(const k in rooms){const r=rooms[k];r.dark+=((S.seen[k]?0:1)-r.dark)*Math.min(1,dt*3)}
+ /* 手電筒方向 */
+ const hx=P.x+P.d*9,hy=P.y-16;
+ if(aim.on){const wx=aim.x+cam.x,wy=aim.y+cam.y;aim.a=Math.atan2(wy-hy,wx-P.x);if(P.pose==='idle'&&Math.abs(wx-P.x)>6)P.d=wx>P.x?1:-1}else aim.a=P.d>0?0:Math.PI;
+ for(const m of marks){let on=false;if(S.uv&&has('dual')&&cur&&cur.id===m.r){const d=Math.hypot(m.x-hx,m.y-hy),a=Math.atan2(m.y-hy,m.x-hx);let q=Math.abs(a-aim.a);q=Math.min(q,Math.PI*2-q);on=d<30||d<150&&q<(aim.on?.5:1.1)}m.g=on?Math.min(1,m.g+dt*2.4):Math.max(0,m.g-dt*.35);if(m.f&&m.g>.6&&!F(m.f)){set(m.f);if(m.f==='markWall')say('牆上浮出一個發亮的箭頭，還有一個「家」字。','是素琴的字。');if(m.f==='wrote')say('整面牆都亮了起來。','全是她寫的字。')}}
+ /* 最近的互動點 */
+ near=null;if(!busy()&&cur){let b=15;for(const s of spots)if(s.r===cur.id&&(!s.when||s.when())){const d=Math.abs(s.x-P.x);if(d<b){b=d;near=s}}}
+ if((saveT+=dt)>4){saveT=0;save()}
+ /* 鏡頭 */
+ const tx=P.x-VW/2+(aim.on?(aim.x-VW/2)*.12:P.d*14),ty=P.y-VH*(VH>320?.52:.62);cam.x+=(tx-cam.x)*Math.min(1,dt*5);cam.y+=(ty-cam.y)*Math.min(1,dt*5);
+ cam.x=VW>1320?(1320-VW)/2:Math.max(0,Math.min(1320-VW,cam.x));cam.y=Math.max(-60,Math.min(610-VH,cam.y));
+}
+
+/* ───────── 繪製 ───────── */
+const flakes=[...Array(calm?60:150)].map(()=>({x:Math.random(),y:Math.random(),z:.4+Math.random()*.9}));
+const motes=[...Array(40)].map(()=>[Math.random(),Math.random(),Math.random()*6]);
+let bg,light=mk(10,10);
+function snow(col,w,h,ox=0,oy=0,speed=1){c.fillStyle=col;for(const f of flakes){const x=((f.x*w*1.3-T*46*f.z*speed-ox*f.z)%w+w)%w,y=((f.y*h+T*34*f.z*speed-oy*f.z)%h+h)%h;const s=f.z>1?2:1;c.fillRect(x|0,y|0,s,s)}}
+function cone(ctx,x,y,a,half,len){ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,len,a-half,a+half);ctx.closePath();ctx.fill()}
+function drawPlay(){
+ const sh=shake?Math.round((Math.random()-.5)*5*shake/.6):0,ox=Math.round(cam.x)+sh,oy=Math.round(cam.y);
+ c=cx;c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
+ /* 天空與遠山 */
+ const sky=c.createLinearGradient(0,-oy-60,0,420-oy);sky.addColorStop(0,'#2a2546');sky.addColorStop(1,'#6e6a90');c.fillStyle=sky;c.fillRect(0,0,VW,VH);
+ for(const[k,col,h]of[[.15,'#5b5880',90],[.3,'#46426a',60]]){c.fillStyle=col;c.beginPath();c.moveTo(0,VH);for(let x=0;x<=VW+20;x+=20){const w=x+ox*k;c.lineTo(x,416-oy*1-h-Math.sin(w*.013)*36-Math.sin(w*.041)*13)}c.lineTo(VW+20,VH);c.fill()}
+ snow('#cdd6ea',VW,VH,ox*.4,oy*.4);
+ c.save();c.translate(-ox,-oy);c.drawImage(bg,0,0);
+ /* 窗外飄雪 */
+ for(const[x,y,w,h]of wins){c.save();c.beginPath();c.rect(x,y,w,h);c.clip();R(x,y,w,h,'#2f3d5e');R(x,y+h-9,w,9,'#8f9fbd');c.fillStyle='#dfe8f4';for(let i=0;i<16;i++){const f=flakes[i];c.fillRect(x+(((f.x*w-T*20*f.z)%w)+w)%w|0,y+((f.y*h+T*24*f.z)%h)|0,1,1)}
+  if(ev&&x>490&&x<500){const q=x-14+ev.t/2.6*(w+28);R(q-5,y+14,11,h,'#10131f');R(q-3,y+6,7,9,'#10131f');R(q-6,y+5,13,2,'#10131f');R(q+7,y+22,5,6,'#f5d58a')}
+  R(x+w/2-1,y,2,h,W1);R(x,y+h/2-1,w,2,W1);c.restore()}
+ dyn();hero(P.x,P.y,P.d,P.w,P.pose);
+ if(near){const b=Math.round(Math.sin(T*5)),y=P.y-near.h-10+b;R(near.x-3,y,6,2,BL);R(near.x-2,y+2,4,2,BR);R(near.x-1,y+4,2,2,BR)}
+ c.restore();
+ /* 黑暗 */
+ const L=light.getContext('2d');if(light.width!==VW||light.height!==VH){light.width=VW;light.height=VH}
+ L.setTransform(1,0,0,1,0,0);L.globalCompositeOperation='source-over';L.clearRect(0,0,VW,VH);L.fillStyle='rgba(14,10,26,.28)';L.fillRect(0,0,VW,VH);L.translate(-ox,-oy);
+ const rect=(x,y,w,h,col)=>{L.clearRect(x,y,w,h);L.fillStyle=col;L.fillRect(x,y,w,h)};
+ rect(98,184,876,436,'rgba(10,6,16,.8)');rect(974,312,190,308,'rgba(10,6,16,.8)');rect(330,56,382,130,'rgba(10,6,16,.8)');rect(0,422,1320,198,'rgba(10,6,16,.86)');
+ const pow=F('power');
+ for(const k in rooms){const r=rooms[k],lamp=pow&&!['attic','secret','tunnel','guest'].includes(k),a=S.seen[k]?(lamp?.5:.76):0,al=a+(1-a)*r.dark;rect(r.a,r.y0,r.b-r.a,104,`rgba(10,6,16,${S.seen[k]?al:1})`)}
+ L.globalCompositeOperation='destination-out';
+ const rad=(x,y,r,a)=>{const g=L.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');L.fillStyle=g;L.fillRect(x-r,y-r,r*2,r*2)};
+ const inRoom=(r,f)=>{L.save();L.beginPath();L.rect(r.a,r.y0,r.b-r.a,104);L.clip();f();L.restore()};
+ for(const[k,x,h,q]of[['corr',405,70,60],['corr',507,70,60],['corr',613,70,60],['hall',716,92,110],['parlor',437,56,80],['kitchen',214,90,90],['study',1007,40,70],['master',728,30,60],['boiler',220,90,80],['cellar',470,90,90]])if(pow&&S.seen[k])inRoom(rooms[k],()=>rad(x,rooms[k].y1-h,q,.55));
+ if(S.seen.study)inRoom(rooms.study,()=>rad(900,412,34,.5));if(S.seen.guest)inRoom(rooms.guest,()=>rad(216,235,74,.45));if(S.seen.tunnel)inRoom(rooms.tunnel,()=>rad(1210,505,80,.75));
+ const hx=P.x+P.d*9,hy=P.y-(P.pose==='crawl'?8:16),on=lit(),uv=S.uv&&has('dual');
+ L.save();L.beginPath();if(cur){L.rect(cur.a-5,cur.y0,cur.b-cur.a+10,106)}else{L.rect(P.x-60,P.y-60,120,64);if(railing&&railing.id!=='vent')for(const k in rooms){const r=rooms[k];if(S.seen[k]&&r.f===railing.to&&P.x>r.a&&P.x<r.b)L.rect(r.a,r.y0,r.b-r.a,104)}}L.clip();
+ rad(P.x,P.y-16,railing?.id==='vent'?44:on?46:58,on?.7:.85);
+ if(on){for(const[h,a]of[[.52,.35],[.4,.6],[.28,.6]]){const g=L.createRadialGradient(hx,hy,4,hx,hy,175);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(.6,`rgba(0,0,0,${a*.8})`);g.addColorStop(1,'rgba(0,0,0,0)');L.fillStyle=g;cone(L,hx,hy,aim.a,h,175)}}
+ L.restore();
+ c.drawImage(light,0,0);
+ /* 光的顏色 */
+ c.save();c.translate(-ox,-oy);
+ if(cur){c.beginPath();c.rect(cur.a-5,cur.y0,cur.b-cur.a+10,106);c.clip();
+  if(on){c.globalCompositeOperation=uv?'source-over':'lighter';const g=c.createRadialGradient(hx,hy,2,hx,hy,165),k=uv?'92,48,190':'120,84,34';g.addColorStop(0,`rgba(${k},${uv?.62:.34})`);g.addColorStop(1,`rgba(${k},0)`);c.fillStyle=g;cone(c,hx,hy,aim.a,.44,170);
+   if(!uv){c.fillStyle='rgba(255,236,190,.5)';for(const m of motes){const x=cur.a+(m[0]*300+T*3)%(cur.b-cur.a),y=cur.y0+(m[1]*104+Math.sin(T*.6+m[2])*6);let q=Math.abs(Math.atan2(y-hy,x-hx)-aim.a);q=Math.min(q,6.283-q);if(q<.36&&Math.hypot(x-hx,y-hy)<130)c.fillRect(x|0,y|0,1,1)}}}
+  c.globalCompositeOperation='source-over'}
+ c.restore();c.save();c.translate(-ox,-oy);
+ for(const m of marks)if(m.g>0){c.globalAlpha=m.g*.3;c.fillStyle='#4fe08a';c.save();c.translate(1,1);m.d(m);c.restore();c.globalAlpha=m.g;c.fillStyle='#b4ffc6';m.d(m)}
+ c.globalAlpha=1;c.restore();
+ /* 互動標籤 */
+ const A=$('#act');if(near){const t=label(near);if(A.dataset.t!==t){A.dataset.t=t;A.innerHTML='<kbd>E</kbd>'+t}A.hidden=false;const sx=(near.x-ox)*SC,sy=Math.max(150,(P.y-near.h-12-oy)*SC);A.style.left=Math.max(70,Math.min(innerWidth-70,sx))+'px';A.style.top=sy+'px'}else A.hidden=true;
+}
+function drawTitle(){
+ const dawn=mode==='end';c=cx;c.setTransform(1,0,0,1,0,0);
+ const G=c.createLinearGradient(0,0,0,VH*.85);(dawn?['#6f88b0','#e9a58c','#fbe0b8']:['#1a1230','#3f2f5c','#8a6a86']).forEach((k,i)=>G.addColorStop(i/2,k));c.fillStyle=G;c.fillRect(0,0,VW,VH);
+ const gy=Math.round(VH*.8),X=Math.round(VW>300?VW*.64:VW*.5),my=VW>300?VH*.17:VH*.32;
+ c.fillStyle=dawn?'#fff3d6':'#d9cfe0';c.beginPath();c.arc(dawn?VW*.2:VW*.86,dawn?gy-46:my,dawn?20:15,0,7);c.fill();if(!dawn){c.fillStyle='#2a1f45';c.beginPath();c.arc(VW*.86-6,my-3,13,0,7);c.fill()}
+ for(const[h,q,k]of[[76,.021,dawn?'#c08f98':'#594770'],[46,.034,dawn?'#94707f':'#43345a']]){c.fillStyle=k;c.beginPath();c.moveTo(0,VH);for(let x=0;x<=VW+8;x+=8)c.lineTo(x,gy-h-Math.abs(Math.sin(x*q+h))*46);c.lineTo(VW+8,VH);c.fill()}
+ const pine=(x,y,h,a,b)=>{R(x-2,y-6,4,8,'#231520');for(let i=0;i<4;i++){const w=h*(.16+i*.09),t=y-h+i*h*.22;poly(a,[x,t],[x-w,t+h*.32],[x+w,t+h*.32]);poly(b,[x,t],[x-w,t+h*.32],[x-w*.4,t+h*.26])}};
+ for(const[q,h]of[[-150,70],[-128,52],[128,64],[150,84],[-190,60],[190,70]])pine(X+q,gy+4,h,dawn?'#4a4a5c':'#2a2140',dawn?'#d8d4dc':'#8d86a8');
+ /* 館 */
+ const wl=dawn?'#8a5a5c':'#4b2d45',wd=dawn?'#5f3d48':'#30203a',we=dawn?'#c08a78':'#6d4660',rf=dawn?'#4f4560':'#231a36',sn=dawn?'#fff1e4':'#cfd2e6',ss=dawn?'#d8b8bc':'#8f8db4';
+ const wn=(x,y,w,h,on)=>{R(x-1,y-1,w+2,h+2,wd);R(x,y,w,h,on?'#ffcf7a':dawn?'#a8b8cc':'#1a1430');if(on)R(x,y+h-3,w,3,'#e88f48');R(x+w/2,y,1,h,wd);R(x-2,y+h+1,w+4,2,sn)};
+ R(X+34,gy-52,62,54,wl);R(X+80,gy-52,16,54,wd);poly(rf,[X+30,gy-50],[X+48,gy-76],[X+86,gy-76],[X+102,gy-50]);poly(sn,[X+28,gy-50],[X+47,gy-79],[X+87,gy-79],[X+90,gy-74],[X+50,gy-73],[X+36,gy-50]);
+ R(X-62,gy-88,98,90,wl);R(X-62,gy-88,3,90,we);R(X+18,gy-88,18,90,wd);poly(rf,[X-72,gy-84],[X-40,gy-126],[X+14,gy-126],[X+46,gy-84]);poly(sn,[X-74,gy-84],[X-41,gy-130],[X+15,gy-130],[X+18,gy-124],[X-36,gy-123],[X-62,gy-84]);
+ R(X-2,gy-146,12,26,wd);R(X-2,gy-146,4,26,wl);R(X-4,gy-149,16,4,sn);
+ R(X-92,gy-116,32,118,wl);R(X-92,gy-116,3,118,we);R(X-70,gy-116,10,118,wd);poly(rf,[X-98,gy-114],[X-76,gy-158],[X-54,gy-114]);poly(sn,[X-99,gy-113],[X-76,gy-161],[X-73,gy-154],[X-88,gy-113]);
+ c.fillStyle=BD;c.beginPath();c.arc(X-78,gy-98,8,0,7);c.fill();c.fillStyle='#efe0c4';c.beginPath();c.arc(X-78,gy-98,6,0,7);c.fill();R(X-78,gy-103,1,6,W4);R(X-78,gy-98,4,1,W4);
+ for(let i=0;i<3;i++)wn(X-50+i*24,gy-72,11,17,i===0&&!dawn||dawn&&i===1);for(const x of[-50,8])wn(X+x,gy-36,11,18,0);wn(X-22,gy-112,10,12,0);wn(X+46,gy-36,10,16,0);wn(X+66,gy-36,10,16,0);wn(X-82,gy-70,8,20,0);wn(X-82,gy-34,8,18,0);
+ R(X-28,gy-30,22,32,wd);R(X-25,gy-26,16,28,dawn?'#6d3a30':'#5a2a30');R(X-18,gy-26,1,28,wd);poly(sn,[X-33,gy-30],[X-17,gy-41],[X-1,gy-30]);
+ /* 雪地與腳印 */
+ c.fillStyle=sn;c.beginPath();c.moveTo(0,VH);for(let x=0;x<=VW+8;x+=8)c.lineTo(x,gy+Math.sin(x*.03)*3);c.lineTo(VW+8,VH);c.fill();
+ c.fillStyle=ss;c.beginPath();c.moveTo(0,VH);for(let x=0;x<=VW+8;x+=8)c.lineTo(x,gy+18+Math.sin(x*.024+2)*7);c.lineTo(VW+8,VH);c.fill();
+ if(!dawn)poly('#f0b06a55',[X-50,gy+3],[X-38,gy+3],[X-22,gy+30],[X-62,gy+30]);
+ for(let i=0;i<11;i++)R(X-18-i*i*.9+(i%2?3:0),gy+5+i*(VH-gy)/11,3+i/4,2,dawn?'#b58f9c':'#69658f');
+ for(const[q,h]of[[-.03,110],[1.02,130]])pine(VW*q,VH+4,h,dawn?'#3a3448':'#140e22',dawn?'#e8d6d4':'#6a6590');
+ /* 白鴉 */
+ const bx=X+6,by=gy-150;R(bx,by,8,4,'#f4f0f4');R(bx+6,by-3,4,4,'#f4f0f4');R(bx+10,by-2,3,1,BR);R(bx-4,by+2,5,2,'#cfd2e6');R(bx+8,by-2,1,1,W4);
+ if(!dawn)snow('#eef0fa',VW,VH,0,0,1.2);
+}
+
+/* ───────── 視窗大小與主迴圈 ───────── */
+function size(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,3);let s=Math.min(h/250,w/(w<600?230:330));s=Math.max(1,Math.round(s*d)/d);SC=s;VW=Math.ceil(w/s);VH=Math.ceil(h/s);cv.width=VW;cv.height=VH;cv.style.width=VW*s+'px';cv.style.height=VH*s+'px'}
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);mode==='play'?drawPlay():drawTitle();requestAnimationFrame(loop)}
+function start(s){
+ S=s||fresh();P.x=S.x;P.y=GY[S.f];mode='play';queue=[];talk=null;open=railing=walkTo=null;for(const k in rooms)rooms[k].dark=S.seen[k]?0:1;marks.forEach(m=>m.g=0);
+ cam.x=P.x-VW/2;cam.y=P.y-VH*.62;$('#cover').hidden=true;$('#hud').hidden=false;$('#say').hidden=true;$('#modal').hidden=true;if(matchMedia('(pointer:coarse)').matches)$('#game').classList.add('touch');bag();
+ if(!s)say('……頭好痛。','這裡是白鴉館的客房。我是來修鐘的。','房間裡好暗。先找找看有沒有能照明的東西。')}
+function use(){if(talk!==null)return next();if(near&&!busy()){walkTo=null;near.go()}}
+function toggleUV(){if(!has('dual')||mode!=='play')return;S.uv=!S.uv;sfx('tick');bag()}
+function mute(){muted=!muted;if(master)master.gain.value=muted?0:.5;$('#snd').textContent=muted?'靜音 M':'聲音 M'}
+const hint=()=>{if(!busy())show(`<h2>提示</h2><p>${hintText()}</p>`)};
+$('#go').onclick=()=>{audio();$('#go').blur();$('#ttl').textContent='白鴉館';start()};
+$('#cont').onclick=()=>{audio();start(load())};
+$('#uv').onclick=e=>{toggleUV();e.currentTarget.blur()};$('#hint').onclick=e=>{e.currentTarget.blur();hint()};$('#notes').onclick=e=>{e.currentTarget.blur();if(!busy())notes()};$('#snd').onclick=e=>{mute();e.currentTarget.blur()};
+$('#say').onclick=e=>{e.currentTarget.blur();next()};$('#act').onclick=e=>{e.currentTarget.blur();use()};
+for(const[id,k]of[['#padL','l'],['#padR','r']]){const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=1;aim.on=false};b.onpointerup=b.onpointercancel=()=>keys[k]=0;b.oncontextmenu=e=>e.preventDefault()}
+$('#padE').onclick=use;
+const km={a:'l',arrowleft:'l',d:'r',arrowright:'r',shift:'run'};
+addEventListener('keydown',e=>{
+ if(mode!=='play'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(open){if(k==='escape'){e.preventDefault();shut()}else if(open.key&&/^[1-7]$/.test(k)&&!e.repeat)open.key(k);return}
+ if(km[k]){keys[km[k]]=1;if(km[k]!=='run')e.preventDefault();return}
+ if(['e',' ','enter','w','s','arrowup','arrowdown'].includes(k)){e.preventDefault();if(e.repeat)return;
+  if(talk!==null){if(['e',' ','enter'].includes(k))next();return}
+  if(['w','s','arrowup','arrowdown'].includes(k)){const up=k==='w'||k==='arrowup';if(near&&/上樓|爬上/.test(label(near))&&up||near&&/下樓|爬下|鑽進/.test(label(near))&&!up)use();return}
+  use()}
+ else if(k==='q')toggleUV();else if(k==='j'&&!busy())notes();else if(k==='h')hint();else if(k==='m')mute();else if(/^[1-9]$/.test(k)&&S.inv[k-1])pick(S.inv[k-1]);
+});
+addEventListener('keyup',e=>{const k=km[e.key.toLowerCase()];if(k)keys[k]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;save()});
+const at=e=>{aim.x=e.clientX/SC;aim.y=e.clientY/SC;aim.on=true};
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)at(e)});
+cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;if(talk!==null)return next();at(e);if(busy())return;
+ const x=aim.x+cam.x,y=aim.y+cam.y,r=roomAt(S.f,x);if(!r||y<r.y0||y>r.y1+14)return;let b=14,h=null;for(const s of spots)if(s.r===r.id&&(!s.when||s.when())&&y>r.y1-s.h-16){const d=Math.abs(s.x-x);if(d<b){b=d;h=s}}
+ walkTo={x:h?h.x:x,s:h}});
+addEventListener('resize',size);
+if(matchMedia('(pointer:coarse)').matches)$('#how').textContent='用左下角的按鈕移動，也可以直接點畫面走過去。手指按住畫面能轉動手電筒。在物品欄先點一個、再點另一個，就能組合。';
+bg=paintWorld();size();if(load())$('#cont').hidden=false;
+const boot=d=>{if(d&&d.S&&mode==='title')start(d.S)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>mode==='play'?{S}:{});hot?.ready?hot.ready(boot):boot(hot?.data);
+window.baiya={get S(){return S},get near(){return near&&label(near)},get open(){return open},get busy(){return busy()},P,spots,update,start,aim,get mode(){return mode}};
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
